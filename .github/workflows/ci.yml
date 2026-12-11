@@ -63,7 +63,7 @@ jobs:
       - run: bun run build:wasm
       - run: bun run lint
       - run: bun run test # Angular unit tests; never `bun test`
-      - run: bun run build
+      - run: bun run build:app # the Wasm is already built above
       # Cloudflare Pages serves index.html for unknown paths (SPA routing)
       # only when the build has no top-level 404.html.
       - name: Check SPA fallback

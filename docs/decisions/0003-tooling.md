@@ -43,10 +43,11 @@ Wasm build and loading:
 - The Angular builder does not emit the `.wasm` file that wasm-bindgen
   references with `new URL(..., import.meta.url)`, so the Worker must pass the
   asset URL to `init` explicitly.
-- `bun run build:wasm` must run before `ng build` and `ng serve`
-  (`bun run start` does it; CI runs it before lint, tests and the build).
-  Without it, `ng build` still succeeds but ships no `.wasm`, so CI checks
-  that `wasm/generator_bg.wasm` is in the build output.
+- The Wasm must be built before `ng build` and `ng serve`: `bun run build`
+  and `bun run start` build it first. `bun run build:app` is `ng build` alone,
+  for when `generator/pkg/` is already up to date. Without the Wasm,
+  `ng build` still succeeds but ships no `.wasm`, so CI checks that
+  `wasm/generator_bg.wasm` is in the build output.
 - wasm-pack's npm package downloads its binary in a postinstall script, so it
   is the only entry in `trustedDependencies`; other install scripts stay
   blocked.

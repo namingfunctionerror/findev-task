@@ -5,7 +5,8 @@
     "ng": "ng",
     "build:wasm": "cd generator && wasm-pack build --target web --release",
     "start": "bun run build:wasm && ng serve",
-    "build": "ng build",
+    "build": "bun run build:wasm && ng build",
+    "build:app": "ng build",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "lint": "ng lint"
