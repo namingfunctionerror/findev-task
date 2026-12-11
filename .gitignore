@@ -14,6 +14,9 @@ dist/
 .angular/
 coverage/
 node_modules/
+/out-tsc
+/tmp
+__screenshots__/
 
 # Tool caches and secrets
 .wrangler/
@@ -22,5 +25,6 @@ node_modules/
 
 # OS and editors
 .DS_Store
+Thumbs.db
 .idea/
 *.log
