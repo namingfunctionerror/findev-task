@@ -31,6 +31,7 @@ wasm-pack is a devDependency and comes with `bun install`.
 | `bun run test` | Angular unit tests (Vitest), single run. `bun run test:watch` for watch mode. |
 | `cargo test` (in `generator/`) | Generator unit tests. |
 | `bun run lint` | Lint TypeScript and templates (angular-eslint). |
+| `bun run format` | Format `src/` with Prettier (`.prettierrc`). Not checked in CI. |
 | `bun run build` | Build the Wasm generator, then the production app into `dist/findev-task/browser`. |
 | `bun run build:app` | Production build of the Angular app only; uses the existing `generator/pkg/`. |
 
