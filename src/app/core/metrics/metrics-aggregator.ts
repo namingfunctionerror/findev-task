@@ -60,8 +60,13 @@ export class MetricsAggregator {
     }));
   }
 
-  /** Applies a batch in the generator's flat layout (`UPDATE_STRIDE` ints per update). */
+  /**
+   * Applies a batch in the generator's flat layout (`UPDATE_STRIDE` ints per
+   * update). The whole batch is validated first: on an error it throws and
+   * nothing is applied.
+   */
   applyBatch(updates: Int32Array): void {
+    this.validate(updates);
     for (let base = 0; base < updates.length; base += UPDATE_STRIDE) {
       const s = this.state[updates[base + INSTRUMENT]];
       const price = updates[base + PRICE_CENTS];
@@ -73,6 +78,24 @@ export class MetricsAggregator {
       s.askCents = updates[base + ASK_CENTS];
       s.bidQty = updates[base + BID_QTY];
       s.askQty = updates[base + ASK_QTY];
+    }
+  }
+
+  /** Throws if the batch does not match the layout or the instrument count. */
+  private validate(updates: Int32Array): void {
+    if (updates.length % UPDATE_STRIDE !== 0) {
+      throw new Error(
+        `Batch length ${updates.length} is not a multiple of ${UPDATE_STRIDE} ints per update`,
+      );
+    }
+    const last = this.state.length - 1;
+    for (let base = 0; base < updates.length; base += UPDATE_STRIDE) {
+      const index = updates[base + INSTRUMENT];
+      if (index < 0 || index > last) {
+        throw new Error(
+          `Update ${base / UPDATE_STRIDE} has instrument index ${index}; expected 0..${last}`,
+        );
+      }
     }
   }
 

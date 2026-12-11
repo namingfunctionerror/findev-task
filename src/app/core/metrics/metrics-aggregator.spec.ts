@@ -176,4 +176,44 @@ describe('MetricsAggregator', () => {
     expect(row.volume).toBe(3_000_000);
     expect(row.vwapCents).toBe(1_000_000_000);
   });
+
+  it('[MET-08] rejects a batch whose length is not a multiple of the stride and changes nothing', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+    metrics.applyBatch(batch(update({ priceCents: 10_000, tradeQty: 5 })));
+    const before = metrics.snapshot();
+    const valid = batch(update({ priceCents: 20_000, tradeQty: 1 }));
+    const truncated = new Int32Array(valid.length + UPDATE_STRIDE - 1);
+    truncated.set(valid);
+
+    expect(() => metrics.applyBatch(truncated)).toThrow(
+      'Batch length 13 is not a multiple of 7 ints per update',
+    );
+    expect(metrics.snapshot()).toEqual(before);
+  });
+
+  it('[MET-09] rejects an instrument index past the last instrument and applies none of the batch', () => {
+    const metrics = new MetricsAggregator(['ALFA', 'BETA']);
+    metrics.applyBatch(batch(update({ instrument: 1, priceCents: 10_000, tradeQty: 5 })));
+    const before = metrics.snapshot();
+
+    expect(() =>
+      metrics.applyBatch(
+        batch(
+          update({ instrument: 0, priceCents: 20_000, tradeQty: 1 }),
+          update({ instrument: 1, priceCents: 30_000, tradeQty: 1 }),
+          update({ instrument: 2 }),
+        ),
+      ),
+    ).toThrow('Update 2 has instrument index 2; expected 0..1');
+    expect(metrics.snapshot()).toEqual(before);
+  });
+
+  it('[MET-10] rejects a negative instrument index', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+
+    expect(() => metrics.applyBatch(batch(update({ instrument: -1 })))).toThrow(
+      'Update 0 has instrument index -1; expected 0..0',
+    );
+    expect(metrics.snapshot()).toEqual([{ symbol: 'ALFA', ...EMPTY }]);
+  });
 });
