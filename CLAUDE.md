@@ -19,6 +19,9 @@ The import above is a vendored copy of Angular's official AI best practices
   only Apply turns them into *applied* settings.
 - Strict TypeScript, no `any`.
 - Add a dependency only with a stated reason (in the PR description).
+- Inline templates and styles while each is at most 30 lines. When a template
+  or its styles exceed 30 lines, move them to `*.html` / `*.css` files next to
+  the component (paths relative to the TS file).
 
 ## Rust (generator/)
 1. Simplest code that works. Optimize only with a measurement.
