@@ -23,6 +23,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "generator_bg.wasm",
+                "input": "generator/pkg",
+                "output": "wasm"
               }
             ],
             "styles": ["src/styles.css"]

@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "build:wasm": "cd generator && wasm-pack build --target web --release",
+    "start": "bun run build:wasm && ng serve",
     "build": "ng build",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
@@ -33,6 +34,10 @@
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.72.2",
-    "vitest": "^5.0.0"
-  }
+    "vitest": "^5.0.0",
+    "wasm-pack": "0.15.1"
+  },
+  "trustedDependencies": [
+    "wasm-pack"
+  ]
 }
