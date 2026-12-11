@@ -1,5 +1,6 @@
 //! Simulated market-data generator, compiled to WebAssembly and run in a Web Worker.
 
+pub mod market;
 pub mod rng;
 pub mod symbols;
 
