@@ -68,6 +68,10 @@ jobs:
       # only when the build has no top-level 404.html.
       - name: Check SPA fallback
         run: test ! -e "$APP_DIST/404.html"
+      # The .wasm comes in as an asset from the git-ignored generator/pkg;
+      # ng build copies nothing, without an error, when that folder is missing.
+      - name: Check Wasm asset
+        run: test -s "$APP_DIST/wasm/generator_bg.wasm"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-dist

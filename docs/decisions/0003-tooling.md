@@ -45,6 +45,8 @@ Wasm build and loading:
   asset URL to `init` explicitly.
 - `bun run build:wasm` must run before `ng build` and `ng serve`
   (`bun run start` does it; CI runs it before lint, tests and the build).
+  Without it, `ng build` still succeeds but ships no `.wasm`, so CI checks
+  that `wasm/generator_bg.wasm` is in the build output.
 - wasm-pack's npm package downloads its binary in a postinstall script, so it
   is the only entry in `trustedDependencies`; other install scripts stay
   blocked.
