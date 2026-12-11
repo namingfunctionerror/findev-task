@@ -96,4 +96,84 @@ describe('MetricsAggregator', () => {
       { symbol: 'BETA', ...EMPTY },
     ]);
   });
+
+  it('[MET-03] shows an unavailable imbalance when both book quantities are zero', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+
+    metrics.applyBatch(batch(update({ bidCents: 9_998, askCents: 10_000, bidQty: 0, askQty: 0 })));
+
+    const [row] = metrics.snapshot();
+    expect(row.imbalance).toBeNull();
+    expect(row.spreadCents).toBe(2);
+    expect(row.lastPriceCents).toBe(10_000);
+  });
+
+  it('[MET-04] keeps the metrics of each instrument separate', () => {
+    const metrics = new MetricsAggregator(['ALFA', 'BETA', 'GAMA']);
+
+    metrics.applyBatch(
+      batch(
+        update({ instrument: 0, priceCents: 1_000, tradeQty: 2, bidCents: 999, askCents: 1_001 }),
+        update({ instrument: 2, priceCents: 5_000, tradeQty: 7, bidCents: 4_990, askCents: 5_000 }),
+        update({ instrument: 0, priceCents: 1_001, tradeQty: 1, bidQty: 30, askQty: 10 }),
+      ),
+    );
+
+    const [alfa, beta, gama] = metrics.snapshot();
+    expect(alfa.lastPriceCents).toBe(1_001);
+    expect(alfa.volume).toBe(3);
+    expect(alfa.vwapCents).toBeCloseTo((1_000 * 2 + 1_001 * 1) / 3, 9);
+    expect(alfa.imbalance).toBe(0.5);
+    expect(beta).toEqual({ symbol: 'BETA', ...EMPTY });
+    expect(gama).toEqual({
+      symbol: 'GAMA',
+      lastPriceCents: 5_000,
+      spreadCents: 10,
+      volume: 7,
+      vwapCents: 5_000,
+      imbalance: 0,
+    });
+  });
+
+  it('[MET-05] takes spread and imbalance from the latest update and never counts book quantities as volume', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+
+    metrics.applyBatch(
+      batch(
+        update({ tradeQty: 2, bidCents: 9_990, askCents: 10_010, bidQty: 5_000, askQty: 0 }),
+        update({ tradeQty: 3, bidCents: 10_000, askCents: 10_002, bidQty: 300, askQty: 100 }),
+      ),
+    );
+
+    const [row] = metrics.snapshot();
+    expect(row.spreadCents).toBe(2);
+    expect(row.imbalance).toBe(0.5);
+    expect(row.volume).toBe(5);
+  });
+
+  it('[MET-06] accumulates volume and VWAP over several batches', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+
+    metrics.applyBatch(batch(update({ priceCents: 100, tradeQty: 1 })));
+    metrics.applyBatch(batch(update({ priceCents: 200, tradeQty: 2 })));
+    metrics.applyBatch(batch(update({ priceCents: 300, tradeQty: 3 })));
+
+    const [row] = metrics.snapshot();
+    expect(row.volume).toBe(6);
+    expect(row.vwapCents).toBeCloseTo((100 * 1 + 200 * 2 + 300 * 3) / 6, 9);
+    expect(row.lastPriceCents).toBe(300);
+  });
+
+  it('[MET-07] keeps volume and VWAP exact when the sums exceed the int32 range', () => {
+    const metrics = new MetricsAggregator(['ALFA']);
+    const trades = Array.from({ length: 1_000 }, (_, i) =>
+      update({ priceCents: i % 2 === 0 ? 1_000_000_001 : 999_999_999, tradeQty: 1_000 }),
+    );
+
+    for (let i = 0; i < 3; i++) metrics.applyBatch(batch(...trades));
+
+    const [row] = metrics.snapshot();
+    expect(row.volume).toBe(3_000_000);
+    expect(row.vwapCents).toBe(1_000_000_000);
+  });
 });
