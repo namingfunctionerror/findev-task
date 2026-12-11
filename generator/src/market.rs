@@ -183,9 +183,9 @@ impl Market {
         let Self { rng, instruments } = self;
         let count = u32::try_from(instruments.len()).map_err(|_| GeneratorError::ValueOverflow)?;
         let index = rng.below(count);
-        let instrument = usize::try_from(index)
-            .ok()
-            .and_then(|i| instruments.get_mut(i))
+        let slot = usize::try_from(index).map_err(|_| GeneratorError::ValueOverflow)?;
+        let instrument = instruments
+            .get_mut(slot)
             .ok_or(GeneratorError::NoInstruments)?;
 
         let step = rng.uniform_i32(-MAX_STEP_CENTS, MAX_STEP_CENTS);

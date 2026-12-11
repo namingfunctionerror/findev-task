@@ -102,4 +102,11 @@ mod tests {
         let producer = Producer::new(1, 3).unwrap();
         assert_eq!(producer.symbols(), ["ALFA", "BETA", SYMBOLS[2]]);
     }
+
+    /// GEN-45: at the maximum instrument count every instrument has a symbol
+    #[test]
+    fn producer_lists_a_symbol_for_every_instrument_at_maximum() {
+        let producer = Producer::new(1, market::MAX_INSTRUMENTS).unwrap();
+        assert_eq!(producer.symbols(), SYMBOLS);
+    }
 }
