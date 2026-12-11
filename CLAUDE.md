@@ -1,0 +1,142 @@
+# Project rules for AI agents
+
+All code, comments, commit messages, UI text and docs are in English.
+
+## Stack
+- Package manager and script runner: **bun**. Use `bun install` and
+  `bun run <script>`; never npm, yarn or pnpm. The lockfile is `bun.lock`.
+- `bun test` starts Bun's own test runner, not the Angular tests.
+  Always run Angular tests with `bun run test`.
+- Wasm generator: **Rust** + wasm-bindgen, source in `generator/`.
+
+## Angular
+@docs/ai/angular-best-practices.md
+
+The import above is a vendored copy of Angular's official AI best practices
+(update it manually). On top of it:
+- Zoneless change detection, signals for state.
+- The settings form uses Signal Forms. The form holds *draft* settings;
+  only Apply turns them into *applied* settings.
+- Strict TypeScript, no `any`.
+- Add a dependency only with a stated reason (in the PR description).
+
+## Architecture invariants
+Do not change these without the user's explicit approval.
+- Data flow: Angular (main thread) ⇄ one Web Worker ⇄ Rust/Wasm generator.
+- `ProducerService` is a root singleton and creates the single Worker once.
+  Navigation never creates, restarts or terminates it.
+- Randomness (seeded PRNG) and price evolution live only in Rust.
+  No generator logic in TypeScript.
+- The Worker owns the run controller (start / pause / resume) and the metric
+  aggregates. Every generated trade updates volume and VWAP. No event history
+  is kept: memory is O(instruments).
+- Wasm → Worker: a flat `Int32Array`, 7 ints per update.
+  Worker → Angular: periodic snapshots with one row per instrument, at a rate
+  that does not depend on the generation rate (the rate itself is an ADR).
+- Every message carries a `runId`. Apply increments it, and the main thread
+  drops any message with a stale `runId`.
+- Prices are integer cents everywhere; round only for display. A zero
+  denominator shows an unavailable value (`—`); before any data: `—` and
+  volume 0.
+- Call `generator.free()` when a run is replaced and `worker.terminate()`
+  when the producer is no longer needed.
+
+## Decisions (ADR)
+- A non-obvious decision is a choice with a real alternative that an
+  interviewer could ask "why?" about: where metrics are computed, transport
+  format, PRNG algorithm, snapshot rate, price model, and so on. Naming,
+  formatting and anything the spec dictates are not.
+- Never make such a decision alone. Present the options with a recommendation
+  and wait for the user's choice.
+- Then record it as a short ADR in `docs/decisions/NNNN-title.md`
+  (Context, Options, Decision, Consequences).
+- The PR description has a "Decisions" section linking every new ADR.
+
+## Git and delivery
+- Feature branches + PRs. Never commit directly to `main`.
+- Never push or open a PR without the user's explicit "yes".
+- Before changing code, read `task-description.md`. If a change conflicts with
+  it or with these rules, ask instead of silently "fixing" it.
+- `generator/pkg/` (wasm-pack output: `.wasm`, JS glue, `.d.ts`) is generated.
+  Never edit or commit it; CI builds it.
+- Hosting: Cloudflare Pages (ADR 0002). CI deploys `main` to production and
+  every PR branch to its preview URL.
+
+## Development workflow
+
+### 1. First run the tests
+At the start of every session, before changing anything, run the full test suite:
+- `bun run test` (Angular unit tests)
+- `cargo test` (Wasm generator, in `generator/`)
+Report the result (passed / failed / count). If anything is red, stop and report
+it. Do not build new work on top of a failing suite.
+
+### 2. Red/green TDD for every behavior change
+1. **Red:** write the test first. Run it and confirm it fails *for the expected
+   reason* (missing behavior, not a typo or a broken import).
+2. **Green:** write the minimum code that makes it pass. No speculative features.
+3. **Refactor** only while the suite is green, and re-run it afterwards.
+Bug fixes follow the same loop: first a failing test that reproduces the bug.
+
+### 3. Tests come from the spec
+Every requirement in `task-description.md` §4 gets at least one test, and the
+worked example (10 @ $100, 30 @ $102) is a test verbatim. Name tests by behavior
+("drops snapshots from a previous runId"), not by method name.
+
+### 4. Tests are deterministic and fast
+Fixed PRNG seed, fake timers, fake Worker. No real-time waits, no network,
+no reliance on test order.
+
+### 5. Never weaken a test to get green
+Do not delete, skip (`.skip`, `xit`, `#[ignore]`), or loosen assertions to make
+a test pass. If a test looks wrong, explain why and ask before changing it.
+
+### 6. Done means proven
+A task is done only when tests, lint and the production build
+(`ng build` + the Wasm build) all pass. When reporting, show the commands run and
+their results; never claim "should work" without running it.
+
+### 7. Commit on green
+Commit only with a green suite. A test and the code that makes it pass go in the
+same commit (Conventional Commits, English).
+
+## Before opening a PR
+Work on a feature branch; never open a PR from `main`.
+
+1. **Green first.** Tests, lint and build pass on the branch.
+2. **Fresh review.** Launch the `spec-reviewer` subagent
+   (`.claude/agents/spec-reviewer.md`) with only `base: main, mode: pr`.
+   Do not describe the change, your intent, or what to look for: a reviewer
+   that knows the story stops catching gaps. If that subagent type is not
+   available (for example, a remote session working on a device folder),
+   launch a fresh, non-fork general-purpose subagent, give it the body of
+   `.claude/agents/spec-reviewer.md` verbatim plus the same input, and tell it
+   it is read-only.
+3. **Keep the report.** Save it to `.local/reviews/<branch>-<short-sha>.md`
+   (`/` in the branch name becomes `-`).
+4. **Fix and repeat.** Fix every Blocking item with red/green TDD, commit, and
+   run the review again, at most 2 more rounds. If Blocking items remain, or
+   you disagree with one, stop and ask the user. Never dismiss a finding
+   silently.
+5. **Open the PR only with 0 Blocking.** Fix each Should fix item or explain
+   why not under "Disputed".
+6. **Summarize in the PR description**, short, with the important parts
+   highlighted:
+
+   ```markdown
+   ## Spec review
+   > [!NOTE]
+   > ✅ **0 blocking** · 1 should-fix (fixed) · 2 nits · 2 rounds
+
+   | Requirement | Where | Tests |
+   |---|---|---|
+   | §1 VWAP, cumulative | `metrics.ts` | MET-01, MET-03 |
+
+   > [!WARNING]
+   > **Disputed:** reviewer suggested X; kept Y because …
+   ```
+   Add the `[!WARNING]` block only when something was disputed or left open.
+
+Before the final submission, also run the reviewer with `mode: full`.
+Also complete every "Pending verification" section in `docs/decisions/`
+(`grep -l "Pending verification" docs/decisions/*.md`).
