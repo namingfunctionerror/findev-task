@@ -659,4 +659,38 @@ mod tests {
             "a generated value does not fit in 32 bits"
         );
     }
+
+    /// GEN-43: the emitted bid and ask bracket the instrument's evolving mid
+    #[test]
+    fn emitted_bid_and_ask_bracket_the_mid() {
+        let mut market = Market::new(9, 5).unwrap();
+        for _ in 0..LONG_RUN {
+            let update = market.next_update().unwrap();
+            let mid = market.instruments()[update.instrument as usize].mid_cents;
+            assert!(
+                update.bid_cents <= mid && mid <= update.ask_cents,
+                "mid {mid}, {update:?}"
+            );
+        }
+    }
+
+    /// GEN-44: the spread is 1–10 basis points of the mid, at least 1 cent
+    #[test]
+    fn spread_follows_basis_point_rule() {
+        let start = |mid_cents| Instrument {
+            mid_cents,
+            bid_quantity: 0,
+            ask_quantity: 0,
+        };
+        // A cheap instrument hits the 1-cent minimum; an expensive one shows the bps range.
+        let mut market = Market::with_instruments(10, vec![start(1_000), start(500_000)]);
+        for _ in 0..LONG_RUN {
+            let update = market.next_update().unwrap();
+            let mid = i64::from(market.instruments()[update.instrument as usize].mid_cents);
+            let spread = i64::from(update.ask_cents - update.bid_cents);
+            let allowed = (MIN_SPREAD_BPS..=MAX_SPREAD_BPS)
+                .any(|bps| spread == (mid * i64::from(bps) / BPS_PER_UNIT).max(1));
+            assert!(allowed, "spread {spread} for mid {mid}");
+        }
+    }
 }
