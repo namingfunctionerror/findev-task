@@ -19,6 +19,22 @@ The import above is a vendored copy of Angular's official AI best practices
   only Apply turns them into *applied* settings.
 - Strict TypeScript, no `any`.
 - Add a dependency only with a stated reason (in the PR description).
+- Inline templates and styles while each is at most 30 lines. When a template
+  or its styles exceed 30 lines, move them to `*.html` / `*.css` files next to
+  the component (paths relative to the TS file).
+
+## Rust (generator/)
+1. Simplest code that works. Optimize only with a measurement.
+2. Borrow by default; no needless `.clone()`. Prefer `&[T]`/`&str` in signatures.
+3. No `unwrap`/`expect`/`panic!` in shipping code; a panic in Wasm is an opaque trap. Validate inputs at the wasm-bindgen boundary and return `Result<_, JsError>`. Tests may unwrap.
+4. Typed errors (`thiserror` or a small enum); never swallow an `Err`.
+5. Keep the wasm-bindgen surface small: a thin `#[wasm_bindgen]` layer over plain Rust logic that is tested natively with `cargo test`.
+6. Integer cents everywhere; no floats in price math. Checked or saturating arithmetic where overflow is possible.
+7. Deterministic: seeded PRNG passed in, no global state, no system time inside logic.
+8. One behavior per test, descriptive name, success and error paths.
+9. `///` docs on every public item.
+10. No `#[allow(...)]` without a comment explaining why.
+11. Gate: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` must pass.
 
 ## Architecture invariants
 Do not change these without the user's explicit approval.
