@@ -108,6 +108,21 @@ describe('MetricsAggregator', () => {
     expect(row.lastPriceCents).toBe(10_000);
   });
 
+  it('[MET-11] gives an imbalance of -1 or +1 when one side of the book is empty', () => {
+    const metrics = new MetricsAggregator(['ALFA', 'BETA']);
+
+    metrics.applyBatch(
+      batch(
+        update({ instrument: 0, bidQty: 0, askQty: 250 }),
+        update({ instrument: 1, bidQty: 250, askQty: 0 }),
+      ),
+    );
+
+    const [alfa, beta] = metrics.snapshot();
+    expect(alfa.imbalance).toBe(-1);
+    expect(beta.imbalance).toBe(1);
+  });
+
   it('[MET-04] keeps the metrics of each instrument separate', () => {
     const metrics = new MetricsAggregator(['ALFA', 'BETA', 'GAMA']);
 
