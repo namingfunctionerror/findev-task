@@ -9,8 +9,8 @@
     "build:app": "ng build",
     "test": "ng test --watch=false",
     "test:watch": "ng test",
-    "lint": "ng lint",
-    "format": "prettier --write src"
+    "lint": "ng lint && prettier --check .",
+    "format": "prettier --write ."
   },
   "private": true,
   "packageManager": "bun@1.4.5",

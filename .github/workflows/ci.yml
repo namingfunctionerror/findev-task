@@ -98,7 +98,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.173.1"
+          wranglerVersion: '4.173.1'
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
           # --branch=main is the production branch; any other branch is a preview.
           command: >-

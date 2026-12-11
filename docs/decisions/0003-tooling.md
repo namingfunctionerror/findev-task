@@ -51,5 +51,9 @@ Wasm build and loading:
 - wasm-pack's npm package downloads its binary in a postinstall script, so it
   is the only entry in `trustedDependencies`; other install scripts stay
   blocked.
+- Formatting: Prettier (from the Angular template). `bun run lint` also runs
+  `prettier --check .`, so CI fails on unformatted code; `bun run format`
+  fixes it. Markdown and the Rust crate are excluded (`.prettierignore`);
+  Rust is formatted by `cargo fmt`.
 - `bun test` is Bun's own runner, not the Angular tests; always use
   `bun run test`.
