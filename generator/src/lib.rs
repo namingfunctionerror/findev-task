@@ -1,5 +1,7 @@
 //! Simulated market-data generator, compiled to WebAssembly and run in a Web Worker.
 
+pub mod rng;
+
 use wasm_bindgen::prelude::*;
 
 /// Number of `i32` values that encode one market update in the flat buffer
