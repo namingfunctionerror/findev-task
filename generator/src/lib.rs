@@ -7,7 +7,7 @@ pub mod symbols;
 use wasm_bindgen::prelude::*;
 
 use market::Market;
-use symbols::SYMBOLS;
+use symbols::symbol;
 
 /// Number of `i32` values that encode one market update in the flat buffer
 /// passed from Wasm to the Worker.
@@ -58,10 +58,9 @@ impl Producer {
 
     /// Symbols of this run's instruments, in instrument-index order.
     pub fn symbols(&self) -> Vec<String> {
-        SYMBOLS
-            .iter()
-            .take(self.market.instruments().len())
-            .map(|&symbol| symbol.to_owned())
+        (0..self.market.instruments().len())
+            .filter_map(symbol)
+            .map(str::to_owned)
             .collect()
     }
 }
@@ -69,6 +68,7 @@ impl Producer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::symbols::SYMBOLS;
 
     /// GEN-01: one update is encoded as seven ints
     #[test]

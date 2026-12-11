@@ -51,7 +51,9 @@ impl SplitMix64 {
 
     /// Returns a uniformly distributed integer in `low..=high`.
     ///
-    /// Callers pass `low <= high`. A reversed range returns `low`.
+    /// Callers pass `low <= high`. A reversed range returns `low`. The range
+    /// holds at most `u32::MAX` values: for the full `i32::MIN..=i32::MAX`
+    /// range, `high` is never returned. The generator only uses small ranges.
     pub fn uniform_i32(&mut self, low: i32, high: i32) -> i32 {
         if high < low {
             return low;
