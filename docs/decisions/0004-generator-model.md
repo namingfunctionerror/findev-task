@@ -44,7 +44,12 @@ One update, in order:
    allowed.
 2. **Mid price:** `mid = max(mid + step, MIN_PRICE_CENTS)`, where `step` is
    uniform in `-2..=+2` cents and `MIN_PRICE_CENTS = 1`. The step is the same
-   for every instrument. There is no upper bound.
+   for every instrument. The model has no upper bound; a technical overflow
+   guard caps the mid at `MAX_MID_CENTS = i32::MAX / 2` (about $10.7M), so
+   `ask = bid + spread` always fits in the `Int32Array` transport. A ±2-cent
+   walk would need around 10^18 steps to reach it, so it is unreachable in
+   practice; it turns "prices stay positive and `bid < ask`" from a
+   probability into a guarantee (CLAUDE.md Rust rule 6).
 3. **Spread:** random, 1–10 basis points (0.01–0.1%) of the mid, at least
    1 cent. `bid = max(mid - spread / 2, 1)`, `ask = bid + spread`, so
    `0 < bid < ask` always holds.
@@ -73,8 +78,11 @@ Run setup:
   it is always the bid or the ask around it.
 - With one fixed step, a $10 instrument moves visibly (0.2% per step) and a
   $500 instrument barely moves. Accepted for simplicity.
-- A random walk drifts roughly as `step × √steps`: about $5 per hour per
-  instrument at default settings, about $120 per hour at the maximum rate. A
+- A random walk drifts roughly as `step × √steps` (σ ≈ 1.41 cents per
+  step): about $5 per hour per instrument at default settings (5
+  instruments). At the maximum rate (20,000 updates/s) the updates are shared
+  between instruments: about $120 per hour with one instrument, $54 with 5
+  and $17 with 50. A
   cheap instrument can therefore sit at the 1-cent floor for a while; prices
   stay positive by construction.
 - The trade side is not a separate field: it is visible as
