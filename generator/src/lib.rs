@@ -1,6 +1,7 @@
 //! Simulated market-data generator, compiled to WebAssembly and run in a Web Worker.
 
 pub mod rng;
+pub mod symbols;
 
 use wasm_bindgen::prelude::*;
 
