@@ -53,20 +53,23 @@ pub const BLOCK_TRADE_MULTIPLIER: i32 = 10;
 /// One whole, in per-mille.
 const PER_MILLE: u32 = 1_000;
 /// Chance of a trade at the ask with a balanced or empty book (50%).
-const FAIR_PER_MILLE: i64 = 500;
+const FAIR_PER_MILLE: u64 = 500;
 /// Largest shift of that chance by the book imbalance (±25%).
-const MAX_TILT_PER_MILLE: i64 = 250;
+const MAX_TILT_PER_MILLE: u64 = 250;
 
-/// A setting outside its allowed range.
+/// Why the generator cannot produce updates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeneratorError {
     /// The instrument count is outside
-    /// [`MIN_INSTRUMENTS`]..=[`MAX_INSTRUMENTS`], or the market holds no
-    /// instruments. Carries the rejected count.
+    /// [`MIN_INSTRUMENTS`]..=[`MAX_INSTRUMENTS`]. Carries the rejected count.
     InstrumentCount(u32),
     /// The batch size is outside [`MIN_BATCH_SIZE`]..=[`MAX_BATCH_SIZE`].
     /// Carries the rejected size.
     BatchSize(u32),
+    /// The market holds no instruments, so there is nothing to update.
+    NoInstruments,
+    /// A generated value does not fit in the 32-bit transport format.
+    ValueOverflow,
 }
 
 impl fmt::Display for GeneratorError {
@@ -80,6 +83,8 @@ impl fmt::Display for GeneratorError {
                 f,
                 "batch size must be between {MIN_BATCH_SIZE} and {MAX_BATCH_SIZE}, got {size}"
             ),
+            Self::NoInstruments => write!(f, "the market has no instruments"),
+            Self::ValueOverflow => write!(f, "a generated value does not fit in 32 bits"),
         }
     }
 }
@@ -172,12 +177,16 @@ impl Market {
 
     /// Generates one update for a random instrument and advances its state.
     ///
-    /// Returns `None` only when the market has no instruments.
-    pub fn next_update(&mut self) -> Option<Update> {
+    /// Fails only when the market has no instruments, or when a value would
+    /// not fit in an `i32` (prevented by [`MAX_MID_CENTS`]).
+    pub fn next_update(&mut self) -> Result<Update, GeneratorError> {
         let Self { rng, instruments } = self;
-        let count = u32::try_from(instruments.len()).ok()?;
+        let count = u32::try_from(instruments.len()).map_err(|_| GeneratorError::ValueOverflow)?;
         let index = rng.below(count);
-        let instrument = instruments.get_mut(usize::try_from(index).ok()?)?;
+        let instrument = usize::try_from(index)
+            .ok()
+            .and_then(|i| instruments.get_mut(i))
+            .ok_or(GeneratorError::NoInstruments)?;
 
         let step = rng.uniform_i32(-MAX_STEP_CENTS, MAX_STEP_CENTS);
         instrument.mid_cents = instrument
@@ -191,15 +200,15 @@ impl Market {
         let spread = (mid * spread_bps / BPS_PER_UNIT).max(1);
         let bid = (mid - spread / 2).max(i64::from(MIN_PRICE_CENTS));
         let ask = bid + spread;
+        let bid_cents = i32::try_from(bid).map_err(|_| GeneratorError::ValueOverflow)?;
+        let ask_cents = i32::try_from(ask).map_err(|_| GeneratorError::ValueOverflow)?;
 
         instrument.bid_quantity = step_book_quantity(rng, instrument.bid_quantity);
         instrument.ask_quantity = step_book_quantity(rng, instrument.ask_quantity);
 
-        let bid_cents = i32::try_from(bid).ok()?;
-        let ask_cents = i32::try_from(ask).ok()?;
         let at_ask = trade_at_ask(rng, instrument.bid_quantity, instrument.ask_quantity);
-        Some(Update {
-            instrument: i32::try_from(index).ok()?,
+        Ok(Update {
+            instrument: i32::try_from(index).map_err(|_| GeneratorError::ValueOverflow)?,
             price_cents: if at_ask { ask_cents } else { bid_cents },
             trade_quantity: trade_quantity(rng),
             bid_cents,
@@ -218,11 +227,7 @@ impl Market {
         let capacity = usize::try_from(size).map_or(0, |n| n.saturating_mul(UPDATE_STRIDE));
         let mut buffer = Vec::with_capacity(capacity);
         for _ in 0..size {
-            let update = self.next_update().ok_or_else(|| {
-                GeneratorError::InstrumentCount(
-                    u32::try_from(self.instruments.len()).unwrap_or(u32::MAX),
-                )
-            })?;
+            let update = self.next_update()?;
             buffer.extend_from_slice(&update.to_ints());
         }
         Ok(buffer)
@@ -233,24 +238,27 @@ impl Market {
 /// `500 + 250 × imbalance`, where
 /// `imbalance = (bid_quantity - ask_quantity) / (bid_quantity + ask_quantity)`.
 /// An empty book gives a fair 500.
-pub fn trade_at_ask_per_mille(bid_quantity: i32, ask_quantity: i32) -> u32 {
-    let (bid, ask) = (i64::from(bid_quantity), i64::from(ask_quantity));
+pub fn trade_at_ask_per_mille(bid_quantity: i32, ask_quantity: i32) -> u64 {
+    // Negative quantities never occur; treat them as empty. u64 holds every
+    // intermediate value, so no conversion can fail.
+    let bid = u64::from(bid_quantity.max(0).unsigned_abs());
+    let ask = u64::from(ask_quantity.max(0).unsigned_abs());
     let total = bid + ask;
-    if total <= 0 {
-        return PER_MILLE / 2; // empty book: fair coin
+    if total == 0 {
+        return FAIR_PER_MILLE;
     }
-    let tilt = MAX_TILT_PER_MILLE * (bid - ask) / total;
-    let per_mille = (FAIR_PER_MILLE + tilt).clamp(
-        FAIR_PER_MILLE - MAX_TILT_PER_MILLE,
-        FAIR_PER_MILLE + MAX_TILT_PER_MILLE,
-    );
-    u32::try_from(per_mille).unwrap_or(PER_MILLE / 2)
+    // |tilt| = 250 × |bid - ask| / total ≤ 250, truncated toward zero on both sides.
+    if bid >= ask {
+        FAIR_PER_MILLE + MAX_TILT_PER_MILLE * (bid - ask) / total
+    } else {
+        FAIR_PER_MILLE - MAX_TILT_PER_MILLE * (ask - bid) / total
+    }
 }
 
 /// Decides the side of the next trade: `true` for a trade at the ask
 /// (buyer-initiated), `false` for a trade at the bid.
 pub fn trade_at_ask(rng: &mut SplitMix64, bid_quantity: i32, ask_quantity: i32) -> bool {
-    rng.below(PER_MILLE) < trade_at_ask_per_mille(bid_quantity, ask_quantity)
+    u64::from(rng.below(PER_MILLE)) < trade_at_ask_per_mille(bid_quantity, ask_quantity)
 }
 
 /// Moves a book quantity by a small random step, clamped to
@@ -628,14 +636,27 @@ mod tests {
         assert_eq!(update.to_ints(), [1, 10_200, 30, 10_196, 10_200, 600, 400]);
     }
 
-    /// GEN-38: a market without instruments yields no update instead of panicking
+    /// GEN-38: a market without instruments returns an error instead of panicking
     #[test]
-    fn empty_market_yields_no_update() {
+    fn empty_market_returns_no_instruments_error() {
         let mut market = Market::with_instruments(1, Vec::new());
-        assert_eq!(market.next_update(), None);
+        assert_eq!(market.next_update(), Err(GeneratorError::NoInstruments));
         assert_eq!(
             market.next_batch(1).unwrap_err(),
-            GeneratorError::InstrumentCount(0)
+            GeneratorError::NoInstruments
+        );
+    }
+
+    /// GEN-42: internal errors have readable messages
+    #[test]
+    fn internal_errors_have_readable_messages() {
+        assert_eq!(
+            GeneratorError::NoInstruments.to_string(),
+            "the market has no instruments"
+        );
+        assert_eq!(
+            GeneratorError::ValueOverflow.to_string(),
+            "a generated value does not fit in 32 bits"
         );
     }
 }
