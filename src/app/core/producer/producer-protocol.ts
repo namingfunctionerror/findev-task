@@ -1,0 +1,26 @@
+import { MetricsRow } from '../metrics/metrics-aggregator';
+
+/** Applied producer settings (task-description.md §2). */
+export interface ProducerSettings {
+  /** Number of instruments, 1–50. */
+  instrumentCount: number;
+  /** Market updates in each batch, 1–1,000. */
+  updatesPerBatch: number;
+  /** Requested time between batches in milliseconds, 50–2,000. */
+  batchIntervalMs: number;
+}
+
+/** Main thread → Worker. Every command names the run it belongs to. */
+export type ProducerCommand =
+  | { type: 'apply'; runId: number; settings: ProducerSettings }
+  | { type: 'pause'; runId: number }
+  | { type: 'resume'; runId: number };
+
+/** Where a producer error happened: loading the Wasm module, or during a run. */
+export type ProducerErrorPhase = 'init' | 'run';
+
+/** Worker → main thread. Every message carries the `runId` it belongs to. */
+export type ProducerMessage =
+  | { type: 'snapshot'; runId: number; rows: MetricsRow[] }
+  | { type: 'status'; runId: number; state: 'running' | 'paused' }
+  | { type: 'error'; runId: number; phase: ProducerErrorPhase; message: string };
