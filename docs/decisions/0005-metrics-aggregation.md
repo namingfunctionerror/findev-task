@@ -63,11 +63,11 @@ are derived only when a snapshot is taken. A zero denominator gives `null`
   Pause/Resume leave it untouched (it simply receives no batches).
 - A validation error surfaces as a producer error.
 - The update layout is defined twice: `UPDATE_STRIDE` in Rust (exported as
-  `updateStride()`) and in `src/app/core/market-update.ts`. Planned for the
-  Worker change: a unit test compares the compiled Wasm's `updateStride()`
-  with the TypeScript `UPDATE_STRIDE`, so CI fails when the two drift apart
-  (CI builds the Wasm before the tests). At runtime a mismatch must not take
-  the app down; how the Worker reports it is decided in that change.
+  `updateStride()`) and in `src/app/core/market-update.ts`. A unit test
+  loads the compiled Wasm and checks its `updateStride()` against the
+  TypeScript `UPDATE_STRIDE`, so CI fails when the two drift apart
+  (`bun run test` builds the Wasm first). At runtime the Worker checks the
+  stride once after loading and reports a mismatch as an init error.
 - The aggregator has no Angular or Worker dependencies, so it is unit-tested
   directly. Wiring it into the Worker and display formatting are separate
   changes.
