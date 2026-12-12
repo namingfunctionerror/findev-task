@@ -47,12 +47,12 @@ bun run start   # builds the Wasm, then serves http://localhost:4200
 | `bun install` | Install dependencies (CI uses `--frozen-lockfile`). |
 | `bun run build:wasm` | Build the Wasm generator into `generator/pkg/` (wasm-pack). |
 | `bun run start` | Build the Wasm generator, then serve the app at http://localhost:4200. |
-| `bun run test` | Angular unit tests (Vitest), single run. `bun run test:watch` for watch mode. |
+| `bun run test` | Build the Wasm generator, then run the Angular unit tests (Vitest) once; three tests load the compiled module. `bun run test:watch` for watch mode (run `bun run build:wasm` first). |
 | `cargo test` (in `generator/`) | Generator unit tests. |
 | `bun run lint` | Lint TypeScript and templates (angular-eslint), then check formatting (`prettier --check`). |
 | `bun run format` | Format the code with Prettier (`.prettierrc`; Markdown and `generator/` are skipped, see `.prettierignore`). |
 | `bun run build` | Build the Wasm generator, then the production app into `dist/findev-task/browser`. |
-| `bun run build:app` | Production build of the Angular app only; uses the existing `generator/pkg/`. |
+| `bun run build:app` | Production build of the Angular app only, plus a type check of the Web Worker entry; uses the existing `generator/pkg/`. |
 
 Note: `bun test` starts Bun's own test runner, not the Angular tests. Use
 `bun run test`.
@@ -171,8 +171,10 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 ## Testing
 
 - **Red/green TDD.** Every behavior change starts with a failing test.
-  Every requirement in §4 of the spec has tests, and the worked example
-  (10 @ $100, 30 @ $102) is a test verbatim (MET-01).
+  Every implemented requirement in §4 of the spec has tests, and the worked
+  example (10 @ $100, 30 @ $102) is a test verbatim (MET-01). Settings
+  validation (`SET`) and the page UI (`UI`) get their tests with the form and
+  the dashboard.
 - **Stable test ids** at the start of each test name, so tests can be
   referenced from ADRs and reviews:
 
@@ -182,10 +184,13 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
   | `MET` | Metrics aggregator: worked example, zero denominators, isolation between instruments | `bun run test` |
   | `RUN` | Run controller, Worker host, Wasm loading, `ProducerService`: pause/resume, Apply reset, stale `runId` rejection, errors | `bun run test` |
   | `APP` | App shell and routing: start at bootstrap, one Worker across navigation | `bun run test` |
+  | `SET` | Settings validation and Apply (in progress) | `bun run test` |
+  | `UI` | Shared components, formatting and page UI (in progress) | `bun run test` |
 
 - **Deterministic and fast.** Fixed seeds, fake timers and clocks, a fake
-  Worker. No real-time waits and no network. A test loads the compiled Wasm
-  to check that Rust and TypeScript agree on the update layout.
+  Worker. No real-time waits and no network. Three tests load the compiled
+  Wasm: they check that Rust and TypeScript agree on the update layout and
+  that the generator's errors reach JavaScript.
 - **CI** runs all of it on every PR and every push to `main`, together with
   `cargo fmt`, clippy, lint and the production build.
 
