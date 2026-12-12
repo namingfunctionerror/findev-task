@@ -26,18 +26,19 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styles: `
     nav {
       display: flex;
-      gap: 1rem;
-      padding: 1rem;
-      border-bottom: 1px solid #d0d0d0;
+      gap: var(--space-16);
+      padding: var(--space-16) var(--space-20);
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
     }
     a {
-      color: #1a4fa0;
+      color: var(--color-text-secondary);
     }
     a.active {
-      font-weight: 600;
+      color: var(--color-text);
     }
     main {
-      padding: 1rem;
+      padding: var(--space-20);
     }
   `,
 })

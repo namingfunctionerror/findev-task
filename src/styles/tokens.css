@@ -1,0 +1,68 @@
+/*
+ * Design tokens. The single source of values for colors, type, spacing and sizes.
+ * Reference: docs/design-system.md. Components use these variables, never raw values.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Colors: surfaces */
+  --color-bg: #0e1011;
+  --color-surface: #121416;
+  --color-surface-hover: #17191a;
+
+  /* Colors: borders */
+  --color-border: #2b2d2e;
+  --color-border-subtle: #1f2123;
+  --color-border-control: #303234;
+  --color-border-strong: #404243;
+
+  /* Colors: text */
+  --color-text: #ffffff;
+  --color-text-secondary: #8e9091;
+  /* Disabled controls only: below 4.5:1 on --color-bg. */
+  --color-text-muted: #6e7072;
+
+  /* Colors: accent and signal */
+  --color-accent: #d6e2e2;
+  --color-positive: #81e9c8;
+  --color-negative: #d26b87;
+
+  /* Typography */
+  --font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --line-height: 1.5;
+
+  /* Spacing (named by pixels) */
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-32: 32px;
+
+  /* Radii */
+  --radius-control: 4px;
+  --radius-panel: 6px;
+
+  /* Sizes */
+  --size-button-height: 30px;
+  --size-input-height: 32px;
+  --size-table-head-height: 32px;
+  --size-table-row-height: 36px;
+  --size-panel-header-height: 48px;
+  --size-app-header-height: 52px;
+  --size-content-max-width: 1100px;
+  --size-status-dot: 6px;
+  --size-icon: 10px;
+
+  /* Focus */
+  --focus-ring: 1px solid var(--color-accent);
+  --focus-ring-offset: 2px;
+}
