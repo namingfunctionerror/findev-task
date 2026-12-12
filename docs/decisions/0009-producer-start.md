@@ -27,4 +27,4 @@ dashboard shows the `starting` status until the first message arrives.
 - The Worker and the Wasm download start before the first page renders, even
   on the settings page, where the data is not shown yet.
 - Tests: APP-07 (the producer starts at bootstrap), APP-08 (navigation creates
-  no other Worker).
+  no other Worker), APP-09 (navigation keeps the paused state and the values).

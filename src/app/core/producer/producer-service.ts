@@ -48,10 +48,12 @@ export class ProducerService {
   private readonly worker = inject(PRODUCER_WORKER_FACTORY)();
   /** The current run; Apply increments it. */
   private runId = 0;
+  /** Set after the Worker's `error` event; the Worker is treated as gone. */
+  private workerBroken = false;
 
   private readonly _rows = signal<MetricsRow[]>([]);
   private readonly _status = signal<ProducerStatus>({ state: 'starting' });
-  private readonly _settings = signal<ProducerSettings>(DEFAULT_SETTINGS);
+  private readonly _settings = signal<Readonly<ProducerSettings>>(DEFAULT_SETTINGS);
   private readonly _droppedBatches = signal(0);
   private readonly _lastBatchError = signal<string | null>(null);
 
@@ -60,7 +62,7 @@ export class ProducerService {
   /** What the producer is doing now. */
   readonly status: Signal<ProducerStatus> = this._status.asReadonly();
   /** Settings of the current run. */
-  readonly settings: Signal<ProducerSettings> = this._settings.asReadonly();
+  readonly settings: Signal<Readonly<ProducerSettings>> = this._settings.asReadonly();
   /** Batches of the current run that failed and were skipped (ADR 0008). */
   readonly droppedBatches: Signal<number> = this._droppedBatches.asReadonly();
   /** Error of the most recent dropped batch, or `null`. */
@@ -74,8 +76,12 @@ export class ProducerService {
     this.apply(DEFAULT_SETTINGS);
   }
 
-  /** Starts a new run with these settings; the previous run's values are cleared at once. */
-  apply(settings: ProducerSettings): void {
+  /**
+   * Starts a new run with these settings; the previous run's values are
+   * cleared at once. Does nothing after the Worker itself has failed.
+   */
+  apply(settings: Readonly<ProducerSettings>): void {
+    if (this.workerBroken) return;
     this.runId++;
     this._settings.set(settings);
     this._rows.set([]);
@@ -87,11 +93,13 @@ export class ProducerService {
 
   /** Asks the Worker to pause the current run. */
   pause(): void {
+    if (this.workerBroken) return;
     this.worker.postMessage({ type: 'pause', runId: this.runId });
   }
 
   /** Asks the Worker to resume the current run. */
   resume(): void {
+    if (this.workerBroken) return;
     this.worker.postMessage({ type: 'resume', runId: this.runId });
   }
 
@@ -112,8 +120,13 @@ export class ProducerService {
     }
   }
 
-  /** The Worker script failed to load or threw outside the run controller. */
+  /**
+   * The Worker script failed to load or threw outside the run controller.
+   * Such a Worker may never answer again, so later commands are not sent and
+   * the error stays on screen until a reload (ADR 0008: init error).
+   */
   private workerFailed(event: ErrorEvent): void {
+    this.workerBroken = true;
     const base = 'The producer Worker failed to start or crashed';
     this._status.set({
       state: 'error',

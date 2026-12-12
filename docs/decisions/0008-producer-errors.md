@@ -51,4 +51,6 @@ the whole screen down.
 - The UI needs three presentations: a warning (dropped batches), a run error
   (stopped; Apply restarts) and an init error (nothing works; reload).
 - Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27. The startup
-  contract is tested with `ProducerService` (RUN-29, APP-07).
+  contract is tested with `ProducerService` (RUN-29, APP-07). A Worker that fires its own `error` event
+  (script failed to load) is treated as gone: the init error stays and no
+  further command is sent (RUN-37, RUN-41).

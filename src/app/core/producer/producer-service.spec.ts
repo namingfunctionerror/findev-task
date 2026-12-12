@@ -198,6 +198,32 @@ describe('ProducerService', () => {
     expect(t.service.lastBatchError()).toBe('batch size must be between 1 and 1000, got 0');
   });
 
+  it('[RUN-41] keeps the Worker failure visible and sends nothing when Apply follows it', () => {
+    const t = setup();
+    t.worker.fail('');
+    const failed = t.service.status();
+
+    t.service.apply(NEW_SETTINGS);
+    t.service.pause();
+    t.service.resume();
+
+    expect(t.service.status()).toEqual(failed);
+    expect(t.worker.posted).toEqual([{ type: 'apply', runId: 1, settings: DEFAULT_SETTINGS }]);
+  });
+
+  it('[RUN-42] starts the next run from a paused one and ignores the old run’s late paused status', () => {
+    const t = setup();
+    t.worker.emit({ type: 'status', runId: 1, state: 'paused' });
+
+    t.service.apply(NEW_SETTINGS);
+    t.worker.emit({ type: 'status', runId: 1, state: 'paused' });
+
+    expect(t.worker.posted.at(-1)).toEqual({ type: 'apply', runId: 2, settings: NEW_SETTINGS });
+    expect(t.service.status()).toEqual({ state: 'starting' });
+    t.worker.emit({ type: 'status', runId: 2, state: 'running' });
+    expect(t.service.status()).toEqual({ state: 'running' });
+  });
+
   it('[RUN-40] terminates the Worker when the application is destroyed', () => {
     const t = setup();
     expect(t.worker.terminated).toBe(false);
