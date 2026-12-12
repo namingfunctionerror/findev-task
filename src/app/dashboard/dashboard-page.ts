@@ -4,21 +4,53 @@ import { Button } from '../shared/button';
 import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting';
 import { Panel } from '../shared/panel';
 import { ProducerStatus } from './producer-status';
+import { OrderBook } from './order-book';
 import { TickerChart } from './ticker-chart';
 import { TickerHistory } from './ticker-history';
 
 /** Live market table with the producer status and the Pause/Resume control. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Button, Panel, ProducerStatus, PricePipe, VolumePipe, ImbalancePipe, TickerChart],
+  imports: [
+    Button,
+    Panel,
+    ProducerStatus,
+    PricePipe,
+    VolumePipe,
+    ImbalancePipe,
+    TickerChart,
+    OrderBook,
+  ],
   templateUrl: './dashboard-page.html',
   styles: `
-    .row-selectable { cursor: pointer; }
-    .row-selectable:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
-    .row-selected > * { background: var(--color-surface-hover); }
-    .row-selected > th { box-shadow: inset 2px 0 0 var(--color-positive); }
-    .chart-gap { height: var(--space-16); }
-    .chart-hint { margin-top: var(--space-12); font-size: var(--font-size-12); color: var(--color-text-secondary); }
+    .row-selectable {
+      cursor: pointer;
+    }
+    .row-selectable:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: -1px;
+    }
+    .row-selected > * {
+      background: var(--color-surface-hover);
+    }
+    .row-selected > th {
+      box-shadow: inset 2px 0 0 var(--color-positive);
+    }
+    .detail {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+      gap: var(--space-16);
+      margin-top: var(--space-16);
+    }
+    .detail__empty {
+      padding: var(--space-16) var(--space-20);
+      color: var(--color-text-secondary);
+    }
+    .chart-hint {
+      margin-top: var(--space-12);
+      font-size: var(--font-size-12);
+      color: var(--color-text-secondary);
+    }
   `,
 })
 export class DashboardPage {
@@ -54,6 +86,12 @@ export class DashboardPage {
   protected readonly placeholder = computed(() =>
     this.producer.status().state === 'error' ? 'No data.' : 'Waiting for data…',
   );
+
+  /** Latest snapshot row of the selected instrument. */
+  protected readonly selectedRow = computed(() => {
+    const symbol = this.history.selected();
+    return this.producer.rows().find((row) => row.symbol === symbol) ?? null;
+  });
 
   protected select(symbol: string): void {
     this.history.selected.update((current) => (current === symbol ? null : symbol));

@@ -25,6 +25,14 @@ export interface MetricsRow {
   vwapCents: number | null;
   /** Latest `(bidQty − askQty) / (bidQty + askQty)`, in −1..+1. */
   imbalance: number | null;
+  /** Latest best bid, in cents. */
+  bidCents: number | null;
+  /** Latest best ask, in cents. */
+  askCents: number | null;
+  /** Latest quantity on the bid side. */
+  bidQty: number;
+  /** Latest quantity on the ask side. */
+  askQty: number;
 }
 
 /** Running state of one instrument; O(1) memory, no event history. */
@@ -110,6 +118,10 @@ export class MetricsAggregator {
         volume: s.volume,
         vwapCents: s.volume === 0 ? null : s.notionalCents / s.volume,
         imbalance: bookQty === 0 ? null : (s.bidQty - s.askQty) / bookQty,
+        bidCents: s.bidCents,
+        askCents: s.askCents,
+        bidQty: s.bidQty,
+        askQty: s.askQty,
       };
     });
   }
