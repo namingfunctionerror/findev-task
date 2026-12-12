@@ -34,9 +34,9 @@ the whole screen down.
   posted. (The settings form validates the same ranges, so this is a last line
   of defence.)
 - **Final errors:** a failed Wasm load or stride mismatch answers every command
-  with an `error` of phase `init`. A Wasm trap stops the run and answers every
-  later command with an `error`, because the module's memory is in an unknown
-  state.
+  with an `error` of phase `init`. A Wasm trap, in `nextBatch` or in the `Producer`
+  constructor, stops the run and answers every later command with an `error`,
+  because the module's memory is in an unknown state.
 
 ## Consequences
 - Trades of a dropped batch are not counted; the counter makes that visible.
@@ -44,4 +44,4 @@ the whole screen down.
   (stopped; Apply restarts) and an init error (nothing works; reload).
 - A run continued after rejected settings keeps its old totals under the new
   runId, so in that case Apply does not clear the table.
-- Tests: RUN-11, RUN-12, RUN-14–RUN-22.
+- Tests: RUN-11, RUN-12, RUN-14–RUN-23.

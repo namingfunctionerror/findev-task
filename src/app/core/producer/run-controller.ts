@@ -72,10 +72,10 @@ export class RunController {
         this.apply(command.runId, command.settings);
         break;
       case 'pause':
-        this.pause();
+        this.pause(command.runId);
         break;
       case 'resume':
-        this.resume();
+        this.resume(command.runId);
         break;
     }
   }
@@ -85,7 +85,11 @@ export class RunController {
     try {
       generator = this.deps.createGenerator(this.deps.nextSeed(), settings.instrumentCount);
     } catch (error) {
-      this.rejectSettings(runId, error);
+      if (error instanceof WebAssembly.RuntimeError) {
+        this.crash(runId, error);
+      } else {
+        this.rejectSettings(runId, error);
+      }
       return;
     }
     this.stop();
@@ -123,17 +127,19 @@ export class RunController {
     this.postSnapshot();
   }
 
-  private pause(): void {
-    if (!this.run || this.batchTimer === null) return;
+  /** Commands for another run than the current one are ignored. */
+  private pause(runId: number): void {
+    if (this.run?.runId !== runId || this.batchTimer === null) return;
     this.stop();
     this.postSnapshot();
     this.deps.post({ type: 'status', runId: this.run.runId, state: 'paused' });
   }
 
-  private resume(): void {
-    if (!this.run || this.batchTimer !== null) return;
-    this.deps.post({ type: 'status', runId: this.run.runId, state: 'running' });
-    this.scheduleBatch(this.run.settings.batchIntervalMs);
+  private resume(runId: number): void {
+    const run = this.run;
+    if (run?.runId !== runId || this.batchTimer !== null) return;
+    this.deps.post({ type: 'status', runId, state: 'running' });
+    this.scheduleBatch(run.settings.batchIntervalMs);
   }
 
   /** Cancels the pending batch and snapshot; the run and its totals stay. */
@@ -157,7 +163,8 @@ export class RunController {
       run.consecutiveFailures = 0;
     } catch (error) {
       if (error instanceof WebAssembly.RuntimeError) {
-        this.crash(run, error);
+        this.postSnapshot();
+        this.crash(run.runId, error);
         return;
       }
       run.droppedBatches++;
@@ -190,11 +197,10 @@ export class RunController {
    * After a trap the Wasm instance is in an unknown state, so neither this
    * generator nor a new one from the same module can be trusted.
    */
-  private crash(run: Run, error: WebAssembly.RuntimeError): void {
+  private crash(runId: number, error: WebAssembly.RuntimeError): void {
     this.stop();
-    this.postSnapshot();
     this.fatalError = `The generator crashed and cannot continue: ${error.message}`;
-    this.postError(run.runId, this.fatalError);
+    this.postError(runId, this.fatalError);
     this.run = null;
   }
 

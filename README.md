@@ -33,7 +33,7 @@ wasm-pack is a devDependency and comes with `bun install`.
 | `bun run lint` | Lint TypeScript and templates (angular-eslint), then check formatting (`prettier --check`). |
 | `bun run format` | Format the code with Prettier (`.prettierrc`; Markdown and `generator/` are skipped, see `.prettierignore`). |
 | `bun run build` | Build the Wasm generator, then the production app into `dist/findev-task/browser`. |
-| `bun run build:app` | Production build of the Angular app only; uses the existing `generator/pkg/`. |
+| `bun run build:app` | Production build of the Angular app only, plus a type check of the Web Worker entry; uses the existing `generator/pkg/`. |
 
 Note: `bun test` starts Bun's own test runner, not the Angular tests. Use
 `bun run test`.

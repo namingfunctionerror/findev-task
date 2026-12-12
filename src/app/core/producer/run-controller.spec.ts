@@ -22,11 +22,16 @@ class FakeGenerator implements BatchGenerator {
   freed = false;
   /** Faults to inject, one per `nextBatch` call, in order. */
   script: Step[] = [];
+  /** Milliseconds each call takes on the test clock, in order; later calls take 0. */
+  costsMs: number[] = [];
+  /** Called with the cost of each batch, to advance the test clock. */
+  onCost: (ms: number) => void = () => undefined;
 
   constructor(private readonly instrumentCount: number) {}
 
   nextBatch(size: number): Int32Array {
     this.batchSizes.push(size);
+    this.onCost(this.costsMs[this.batchSizes.length - 1] ?? 0);
     const step = this.script[this.batchSizes.length - 1] ?? 'ok';
     if (step === 'throw') throw new Error('batch size must be between 1 and 1000, got 0');
     if (step === 'trap') throw new WebAssembly.RuntimeError('unreachable');
@@ -57,24 +62,27 @@ const DEFAULTS: ProducerSettings = {
   batchIntervalMs: 500,
 };
 
-function setup(options: { rejectAfter?: number } = {}) {
+function setup(options: { rejectAfter?: number; rejectWith?: Error } = {}) {
   const messages: ProducerMessage[] = [];
   const generators: FakeGenerator[] = [];
   const created: { seed: number; instrumentCount: number }[] = [];
   let seed = 41;
+  /** Time spent inside batches; added to the fake-timer clock. */
+  let batchTimeMs = 0;
   const controller = new RunController({
     createGenerator: (s, instrumentCount) => {
       if (options.rejectAfter !== undefined && created.length >= options.rejectAfter) {
-        throw new Error('instrument count must be between 1 and 50, got 0');
+        throw options.rejectWith ?? new Error('instrument count must be between 1 and 50, got 0');
       }
       created.push({ seed: s, instrumentCount });
       const g = new FakeGenerator(instrumentCount);
+      g.onCost = (ms) => (batchTimeMs += ms);
       generators.push(g);
       return g;
     },
     post: (m) => messages.push(m),
     nextSeed: () => ++seed,
-    now: () => Date.now(),
+    now: () => Date.now() + batchTimeMs,
   });
   const snapshots = () =>
     messages.filter(
@@ -383,6 +391,67 @@ describe('RunController', () => {
         message:
           'Settings rejected by the generator: instrument count must be between 1 and 50, got 0',
       },
+    ]);
+  });
+
+  it('[RUN-23] treats a Wasm trap while creating a generator as final, not as rejected settings', () => {
+    const t = setup({ rejectAfter: 1, rejectWith: new WebAssembly.RuntimeError('unreachable') });
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+
+    t.controller.handle({ type: 'apply', runId: 2, settings: DEFAULTS });
+    vi.advanceTimersByTime(5_000);
+    t.controller.handle({ type: 'resume', runId: 2 });
+
+    const message = 'The generator crashed and cannot continue: unreachable';
+    expect(t.generators[0].batchSizes).toEqual([]);
+    expect(t.messages.filter((m) => m.type === 'error')).toEqual([
+      { type: 'error', runId: 2, phase: 'run', message },
+      { type: 'error', runId: 2, phase: 'run', message },
+    ]);
+  });
+
+  it('[RUN-24] subtracts the time a batch took from the wait before the next one', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+    t.generators[0].costsMs = [30, 30];
+
+    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(469);
+    expect(t.generators[0].batchSizes.length).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(t.generators[0].batchSizes.length).toBe(2);
+  });
+
+  it('[RUN-25] starts the next batch without waiting when a batch took longer than the interval', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+    t.generators[0].costsMs = [600];
+
+    vi.advanceTimersByTime(501); // the slow batch at 500, the next one right after it
+    expect(t.generators[0].batchSizes.length).toBe(2);
+    vi.advanceTimersByTime(498); // t = 999: the following batch waits a full interval
+    expect(t.generators[0].batchSizes.length).toBe(2);
+    vi.advanceTimersByTime(2); // t = 1001
+    expect(t.generators[0].batchSizes.length).toBe(3);
+  });
+
+  it('[RUN-26] ignores pause and resume that name a previous runId', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+    t.controller.handle({ type: 'apply', runId: 2, settings: DEFAULTS });
+    const appliedAt = t.messages.length;
+
+    t.controller.handle({ type: 'pause', runId: 1 });
+    vi.advanceTimersByTime(500);
+    expect(t.generators[1].batchSizes.length).toBe(1);
+
+    t.controller.handle({ type: 'pause', runId: 2 });
+    t.controller.handle({ type: 'resume', runId: 1 });
+    vi.advanceTimersByTime(5_000);
+
+    expect(t.generators[1].batchSizes.length).toBe(1);
+    expect(t.messages.slice(appliedAt).filter((m) => m.type === 'status')).toEqual([
+      { type: 'status', runId: 2, state: 'paused' },
     ]);
   });
 });

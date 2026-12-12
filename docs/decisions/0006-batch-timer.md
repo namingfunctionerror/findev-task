@@ -33,7 +33,7 @@ pending timer; no batch is generated for the paused time.
   is not compensated.
 - A long stall (for example a throttled tab) loses batches instead of catching
   up, which keeps the main thread calm.
-- Tests drive the timer with fake timers and a fake clock (RUN-02, RUN-05).
+- Tests drive the timer with fake timers and a fake clock (RUN-02, RUN-05, RUN-24, RUN-25).
 
 ## Pending verification
 With the app running at 50 instruments, 1,000 updates per batch and a 50 ms
