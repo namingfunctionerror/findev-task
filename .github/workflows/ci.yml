@@ -59,11 +59,11 @@ jobs:
           workspaces: generator
           key: wasm
       - run: bun install --frozen-lockfile
-      # wasm-pack is a pinned devDependency; output goes to generator/pkg (gitignored).
-      - run: bun run build:wasm
       - run: bun run lint
-      - run: bun run test # Angular unit tests; never `bun test`
-      - run: bun run build:app # the Wasm is already built above
+      # Builds the Wasm first (wasm-pack, a pinned devDependency; output goes to the
+      # git-ignored generator/pkg), then runs the Angular unit tests; never `bun test`.
+      - run: bun run test
+      - run: bun run build:app # the Wasm is already built by `bun run test`
       # Cloudflare Pages serves index.html for unknown paths (SPA routing)
       # only when the build has no top-level 404.html.
       - name: Check SPA fallback
