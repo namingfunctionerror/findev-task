@@ -28,7 +28,7 @@ wasm-pack is a devDependency and comes with `bun install`.
 | `bun install` | Install dependencies (CI uses `--frozen-lockfile`). |
 | `bun run build:wasm` | Build the Wasm generator into `generator/pkg/` (wasm-pack). |
 | `bun run start` | Build the Wasm generator, then serve the app at http://localhost:4200. |
-| `bun run test` | Build the Wasm generator, then run the Angular unit tests (Vitest) once; one test loads the compiled module. `bun run test:watch` for watch mode (run `bun run build:wasm` first). |
+| `bun run test` | Build the Wasm generator, then run the Angular unit tests (Vitest) once; three tests load the compiled module. `bun run test:watch` for watch mode (run `bun run build:wasm` first). |
 | `cargo test` (in `generator/`) | Generator unit tests. |
 | `bun run lint` | Lint TypeScript and templates (angular-eslint), then check formatting (`prettier --check`). |
 | `bun run format` | Format the code with Prettier (`.prettierrc`; Markdown and `generator/` are skipped, see `.prettierignore`). |

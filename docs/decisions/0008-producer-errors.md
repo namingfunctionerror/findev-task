@@ -36,10 +36,19 @@ the whole screen down.
 - **Final errors:** a failed Wasm load or stride mismatch answers every command
   with an `error` of phase `init`. A Wasm trap, in `nextBatch` or in the `Producer`
   constructor, stops the run and answers every later command with an `error`,
-  because the module's memory is in an unknown state.
+  because the module's memory is in an unknown state. For the same reason the
+  trapped generator is not freed: `free()` would run more code on that
+  instance.
+- **Contract with the main thread:** the Worker reports errors only in answer
+  to a command, because every message needs a `runId` and only the main thread
+  assigns them. `ProducerService` therefore sends `apply` with the default
+  settings right after creating the Worker (task-description.md §2: the app
+  starts with the defaults), without waiting for a status; an init failure
+  then arrives as the answer to that first command.
 
 ## Consequences
 - Trades of a dropped batch are not counted; the counter makes that visible.
 - The UI needs three presentations: a warning (dropped batches), a run error
   (stopped; Apply restarts) and an init error (nothing works; reload).
-- Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27.
+- Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27. The startup
+  contract is tested with `ProducerService`.

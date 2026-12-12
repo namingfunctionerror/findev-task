@@ -454,4 +454,24 @@ describe('RunController', () => {
       { type: 'status', runId: 2, state: 'paused' },
     ]);
   });
+
+  it('[RUN-28] ignores a second pause while paused and a second resume while running', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+    t.controller.handle({ type: 'resume', runId: 1 });
+    vi.advanceTimersByTime(1_000);
+    expect(t.generators[0].batchSizes.length).toBe(2);
+
+    t.controller.handle({ type: 'pause', runId: 1 });
+    const pausedAt = t.messages.length;
+    t.controller.handle({ type: 'pause', runId: 1 });
+    expect(t.messages.length).toBe(pausedAt);
+
+    t.controller.handle({ type: 'resume', runId: 1 });
+    t.controller.handle({ type: 'resume', runId: 1 });
+    vi.advanceTimersByTime(1_000);
+
+    expect(t.generators[0].batchSizes.length).toBe(4);
+    expect(t.messages.filter((m) => m.type === 'status' && m.state === 'running')).toHaveLength(2);
+  });
 });

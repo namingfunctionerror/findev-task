@@ -187,7 +187,8 @@ export class RunController {
 
   /**
    * After a trap the Wasm instance is in an unknown state, so neither this
-   * generator nor a new one from the same module can be trusted.
+   * generator nor a new one from the same module can be trusted. `free()` is
+   * skipped on purpose: it would run more code on that broken instance.
    */
   private crash(runId: number, error: WebAssembly.RuntimeError): void {
     this.stop();

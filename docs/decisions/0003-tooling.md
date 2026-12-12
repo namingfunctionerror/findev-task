@@ -44,9 +44,9 @@ Wasm build and loading:
   references with `new URL(..., import.meta.url)`, so the Worker must pass the
   asset URL to `init` explicitly.
 - The Wasm must be built before `ng build` and `ng serve`: `bun run build`
-  and `bun run start` build it first. `bun run test` builds it too, because one unit
-  test loads the compiled module (it checks `updateStride()` against the
-  TypeScript `UPDATE_STRIDE`); incremental cargo builds keep this to a few
+  and `bun run start` build it first. `bun run test` builds it too, because unit tests
+  load the compiled module (they check `updateStride()` against the
+  TypeScript `UPDATE_STRIDE` and the JavaScript errors of the `Producer`); incremental cargo builds keep this to a few
   seconds. `bun run test:watch` does not rebuild it. `bun run build:app` is `ng build` alone,
   for when `generator/pkg/` is already up to date. Without the Wasm,
   `ng build` still succeeds but ships no `.wasm`, so CI checks that

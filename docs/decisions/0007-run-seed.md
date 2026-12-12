@@ -23,6 +23,9 @@ The Worker entry passes `crypto.getRandomValues(new Uint32Array(1))[0]`;
 tests pass a counter.
 
 ## Consequences
+- The Worker entry that wires `crypto.getRandomValues` is type-checked but not
+  unit-tested; RUN-09 tests that each run takes a fresh seed from the injected
+  source.
 - Each Apply starts a different market.
 - Picking a seed is the only randomness outside Rust; price evolution stays
   entirely in the generator.
