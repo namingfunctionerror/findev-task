@@ -161,7 +161,7 @@ describe('ProducerService', () => {
   it('[RUN-37] shows an init error when the Worker itself fails to start', () => {
     const t = setup();
 
-    t.worker.fail('');
+    t.worker.fail();
 
     expect(t.service.status()).toEqual({
       state: 'error',
@@ -200,7 +200,7 @@ describe('ProducerService', () => {
 
   it('[RUN-41] keeps the Worker failure visible and sends nothing when Apply follows it', () => {
     const t = setup();
-    t.worker.fail('');
+    t.worker.fail();
     const failed = t.service.status();
 
     t.service.apply(NEW_SETTINGS);
@@ -222,6 +222,24 @@ describe('ProducerService', () => {
     expect(t.service.status()).toEqual({ state: 'starting' });
     t.worker.emit({ type: 'status', runId: 2, state: 'running' });
     expect(t.service.status()).toEqual({ state: 'running' });
+  });
+
+  it('[RUN-43] terminates a Worker that fired its error event', () => {
+    const t = setup();
+
+    t.worker.fail('Uncaught RangeError: offset is out of bounds');
+
+    expect(t.worker.terminated).toBe(true);
+  });
+
+  it('[RUN-44] drops a previous run’s snapshot that arrives after Apply but before the new run answers', () => {
+    const t = setup();
+    t.worker.emit(snapshot(1, [row('ALFA', 40)]));
+
+    t.service.apply(NEW_SETTINGS);
+    t.worker.emit(snapshot(1, [row('ALFA', 80)]));
+
+    expect(t.service.rows()).toEqual([]);
   });
 
   it('[RUN-40] terminates the Worker when the application is destroyed', () => {

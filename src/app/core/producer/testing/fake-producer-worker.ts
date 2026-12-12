@@ -21,8 +21,17 @@ export class FakeWorker implements ProducerWorker {
     this.onmessage?.(new MessageEvent('message', { data: message }));
   }
 
-  /** Fires the Worker's `error` event, as when its script fails to load. */
-  fail(message: string): void {
-    this.onerror?.(new ErrorEvent('error', { message }));
+  /**
+   * Fires the Worker's `error` event: a plain `Event` without a message, as
+   * browsers send when the script fails to load, or an `ErrorEvent` with the
+   * message of an uncaught error.
+   */
+  fail(message?: string): void {
+    this.onerror?.(
+      message === undefined
+        ? // What browsers really send, despite the DOM lib's `ErrorEvent` type.
+          (new Event('error') as ErrorEvent)
+        : new ErrorEvent('error', { message }),
+    );
   }
 }

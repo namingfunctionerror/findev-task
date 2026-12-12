@@ -16,7 +16,11 @@ export interface ProducerWorker {
   terminate(): void;
   /** Receives the Worker's messages. */
   onmessage: ((event: MessageEvent<ProducerMessage>) => void) | null;
-  /** Receives the Worker's `error` event (script load failure, uncaught error). */
+  /**
+   * Receives the Worker's `error` event. Typed as `ErrorEvent` to match the DOM
+   * lib, but browsers deliver a plain `Event` when the script fails to load,
+   * so the handler reads it as `Event`.
+   */
   onerror: ((event: ErrorEvent) => void) | null;
 }
 
@@ -121,17 +125,19 @@ export class ProducerService {
   }
 
   /**
-   * The Worker script failed to load or threw outside the run controller.
-   * Such a Worker may never answer again, so later commands are not sent and
-   * the error stays on screen until a reload (ADR 0008: init error).
+   * The Worker script failed to load, or an error escaped the run controller.
+   * Either way the Worker's state is unknown: it is terminated, later commands
+   * are not sent, and the error stays on screen until a reload (ADR 0008).
    */
-  private workerFailed(event: ErrorEvent): void {
+  private workerFailed(event: Event): void {
     this.workerBroken = true;
+    this.worker.terminate();
     const base = 'The producer Worker failed to start or crashed';
+    const detail = event instanceof ErrorEvent ? event.message : '';
     this._status.set({
       state: 'error',
       phase: 'init',
-      message: event.message ? `${base}: ${event.message}` : `${base}.`,
+      message: detail ? `${base}: ${detail}` : `${base}.`,
     });
   }
 }
