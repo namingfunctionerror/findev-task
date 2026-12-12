@@ -24,7 +24,15 @@
     </thead>
     <tbody>
       @for (row of producer.rows(); track row.symbol) {
-        <tr>
+        <tr
+          class="row-selectable"
+          tabindex="0"
+          [class.row-selected]="history.selected() === row.symbol"
+          [attr.aria-selected]="history.selected() === row.symbol"
+          (click)="select(row.symbol)"
+          (keydown.enter)="select(row.symbol)"
+          (keydown.space)="$event.preventDefault(); select(row.symbol)"
+        >
           <th scope="row">{{ row.symbol }}</th>
           <td class="table__num" [class.value-unavailable]="row.lastPriceCents === null">
             {{ row.lastPriceCents | price }}
@@ -48,3 +56,15 @@
     </tbody>
   </table>
 </app-panel>
+
+@if (history.selected(); as symbol) {
+  <div class="chart-gap"></div>
+  <app-panel [heading]="symbol + ' · chart'">
+    <button appButton panelActions type="button" variant="secondary" (click)="history.selected.set(null)">
+      Close
+    </button>
+    <app-ticker-chart [symbol]="symbol" />
+  </app-panel>
+} @else {
+  <p class="chart-hint">Click a row to see its chart.</p>
+}

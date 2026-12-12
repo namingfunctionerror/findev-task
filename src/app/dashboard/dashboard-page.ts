@@ -4,16 +4,27 @@ import { Button } from '../shared/button';
 import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting';
 import { Panel } from '../shared/panel';
 import { ProducerStatus } from './producer-status';
+import { TickerChart } from './ticker-chart';
+import { TickerHistory } from './ticker-history';
 
 /** Live market table with the producer status and the Pause/Resume control. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Button, Panel, ProducerStatus, PricePipe, VolumePipe, ImbalancePipe],
+  imports: [Button, Panel, ProducerStatus, PricePipe, VolumePipe, ImbalancePipe, TickerChart],
   templateUrl: './dashboard-page.html',
+  styles: `
+    .row-selectable { cursor: pointer; }
+    .row-selectable:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
+    .row-selected > * { background: var(--color-surface-hover); }
+    .row-selected > th { box-shadow: inset 2px 0 0 var(--color-positive); }
+    .chart-gap { height: var(--space-16); }
+    .chart-hint { margin-top: var(--space-12); font-size: var(--font-size-12); color: var(--color-text-secondary); }
+  `,
 })
 export class DashboardPage {
   protected readonly producer = inject(ProducerService);
   protected readonly imbalanceTone = imbalanceTone;
+  protected readonly history = inject(TickerHistory);
 
   protected readonly paused = computed(() => this.producer.status().state === 'paused');
   /** Pause/Resume works only while a run is running or paused. */
@@ -43,6 +54,10 @@ export class DashboardPage {
   protected readonly placeholder = computed(() =>
     this.producer.status().state === 'error' ? 'No data.' : 'Waiting for data…',
   );
+
+  protected select(symbol: string): void {
+    this.history.selected.update((current) => (current === symbol ? null : symbol));
+  }
 
   protected toggle(): void {
     if (this.paused()) this.producer.resume();
