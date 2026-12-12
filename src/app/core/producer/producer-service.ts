@@ -55,6 +55,7 @@ export class ProducerService {
   /** Set after the Worker's `error` event; the Worker is treated as gone. */
   private workerBroken = false;
 
+  // Writable signals stay private so only this service can change them; components read the asReadonly() views below.
   private readonly _rows = signal<MetricsRow[]>([]);
   private readonly _status = signal<ProducerStatus>({ state: 'starting' });
   private readonly _settings = signal<Readonly<ProducerSettings>>(DEFAULT_SETTINGS);
