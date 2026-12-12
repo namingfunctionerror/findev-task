@@ -127,7 +127,7 @@ export class ProducerService {
   /**
    * The Worker script failed to load, or an error escaped the run controller.
    * Either way the Worker's state is unknown: it is terminated, later commands
-   * are not sent, and the error stays on screen until a reload (ADR 0008).
+   * are not sent, and the error stays on screen until a reload (ADR 0011).
    */
   private workerFailed(event: Event): void {
     this.workerBroken = true;

@@ -51,8 +51,6 @@ the whole screen down.
 - The UI needs three presentations: a warning (dropped batches), a run error
   (stopped; Apply restarts) and an init error (nothing works; reload).
 - Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27. The startup
-  contract is tested with `ProducerService` (RUN-29, APP-07). A Worker that fires its own `error` event
-  is treated as gone, whether its script failed to load or an uncaught error
-  escaped the run controller at runtime: its state is unknown either way. The
-  service terminates it, shows the error with phase `init` (nothing works;
-  reload) and sends no further command (RUN-37, RUN-41, RUN-43).
+  contract is tested with `ProducerService` (RUN-29, APP-07).
+- A Worker that fails as a whole (its own `error` event) is handled on the
+  main thread: ADR 0011.
