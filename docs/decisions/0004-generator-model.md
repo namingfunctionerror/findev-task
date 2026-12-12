@@ -67,9 +67,19 @@ One update, in order:
 3. **Spread:** random, 1–10 basis points (0.01–0.1%) of the mid, at least
    1 cent. `bid = max(mid - spread / 2, 1)`, `ask = bid + spread`, so
    `0 < bid < ask` always holds.
-4. **Book quantities:** bid and ask quantities each take a small random step
-   from their previous values, clamped to `0..=5000`, so the imbalance changes
-   smoothly.
+4. **Book quantities:** bid and ask quantities each take a random step of
+   up to ±100 from their previous values, clamped to `0..=5000`, so the
+   imbalance changes smoothly. Why these numbers:
+   - A cap is needed, or a random walk lets book quantities grow without
+     bound.
+   - 5,000 is several times the largest trade (a block of up to 1,000), so
+     the book stays larger than any single trade. Trades do not consume the
+     book (no order matching), so this keeps the numbers plausible side by
+     side.
+   - A step of ±100 is 2% of the cap: a full swing from 0 to 5,000 takes at
+     least 50 updates of that instrument, so the imbalance drifts across
+     −1..+1 instead of jumping, and the walk moves away from an end again
+     instead of sticking to it.
 5. **Trade side:** `imbalance = (bidQty - askQty) / (bidQty + askQty)`;
    probability of a trade at the ask = `50% + 25% × imbalance` (25%–75%),
    computed in integer per-mille. When both quantities are 0 the coin is fair.
