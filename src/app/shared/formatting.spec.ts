@@ -15,6 +15,11 @@ describe('PricePipe', () => {
     expect(price.transform(10149.4)).toBe('$101.49');
   });
 
+  it('[UI-26] rounds half a cent up whatever the float error of the dollar value', () => {
+    expect(price.transform(100.5)).toBe('$1.01');
+    expect(price.transform(1000.5)).toBe('$10.01');
+  });
+
   it('[UI-03] shows an em dash for an unavailable price', () => {
     expect(price.transform(null)).toBe('—');
   });

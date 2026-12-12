@@ -27,6 +27,7 @@
   background: var(--color-negative);
 }
 
+/* Spinner geometry is specific to this shape (design-system exception): a 1.5 px ring, one turn per 0.8 s. */
 .status__indicator--spinner {
   width: var(--size-icon);
   height: var(--size-icon);
