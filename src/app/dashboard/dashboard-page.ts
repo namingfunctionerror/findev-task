@@ -1,9 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
 import { ProducerService } from '../core/producer/producer-service';
-import { Button } from '../shared/button';
-import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting';
-import { Panel } from '../shared/panel';
-import { ProducerStatus } from './producer-status';
+import { Button } from '../shared/button/button';
+import {
+  imbalanceTone,
+  ImbalancePipe,
+  PricePipe,
+  VolumePipe,
+} from '../shared/formatting/formatting';
+import { Panel } from '../shared/panel/panel';
+import { ProducerStatus } from './producer-status/producer-status';
 
 /** Live market table with the producer status and the Pause/Resume control. */
 @Component({
