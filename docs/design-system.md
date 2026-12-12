@@ -101,7 +101,7 @@ means an Angular component, built together with the screens that use it.
 | Signed value | CSS `.value-*` | In `base.css` |
 | Button | Component, `button[appButton]` | `shared/button/` |
 | Panel | Component | `shared/panel/` |
-| Form field | Component | Planned |
+| Form field | Component `app-number-field` | `settings/number-field/` |
 | Producer status | Component | `dashboard/producer-status/` |
 | App header + nav link | Part of the app shell | `app.ts` |
 | Inline alert | Part of the panel | `shared/panel/` |
@@ -130,12 +130,16 @@ keyboard work without extra code.
 | Disabled | `--color-border-subtle` border, `--color-text-muted` text |
 
 ### Form field
-Label, input and one message line, in a column with a 6 px gap.
+`app-number-field` in `settings/number-field/`: label, number input and one
+message line, in a column with a 6 px gap. It lives in the settings folder
+because only that page uses it.
 
 - Label: 12 px, `--color-text`, linked with `for`/`id`.
 - Message: 11 px. Shows the hint (`--color-text-secondary`, e.g.
   "Integer, 1–50") or, when invalid, the error (`--color-negative`) in its
   place. Linked with `aria-describedby`; the input gets `aria-invalid`.
+- The error shows once the field is touched (left, or every field on Apply)
+  and invalid (ADR 0013).
 
 ### Table
 Every table uses `<app-table>` (`src/app/shared/table/`), which renders a

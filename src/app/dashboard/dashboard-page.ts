@@ -8,6 +8,7 @@ import {
   formatPrice,
   formatVolume,
   imbalanceTone,
+  withPeriod,
 } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
 import { Table, TableColumn } from '../shared/table/table';
@@ -122,7 +123,3 @@ const ERROR_HINTS: Record<ProducerErrorPhase, string> = {
   run: 'Apply settings to start a new run.',
   fatal: 'Reload the page to start a new run.',
 };
-
-function withPeriod(message: string): string {
-  return /[.!?]$/.test(message) ? message : `${message}.`;
-}

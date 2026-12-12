@@ -48,3 +48,12 @@ export const settingsSchema = schema<SettingsDraft>((path) => {
   integerInRange(path.updatesPerBatch, SETTING_RANGES.updatesPerBatch);
   integerInRange(path.batchIntervalMs, SETTING_RANGES.batchIntervalMs);
 });
+
+/** The draft as settings to apply, or `null` while a field is empty. */
+export function toSettings(draft: SettingsDraft): ProducerSettings | null {
+  const { instrumentCount, updatesPerBatch, batchIntervalMs } = draft;
+  if (instrumentCount === null || updatesPerBatch === null || batchIntervalMs === null) {
+    return null;
+  }
+  return { instrumentCount, updatesPerBatch, batchIntervalMs };
+}
