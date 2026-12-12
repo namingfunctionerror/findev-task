@@ -117,9 +117,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # One comment per PR with the stable branch URL, updated in place on
       # every push, so the link is easy to find (the GitHub Deployment entry
-      # only links to the per-commit URL).
+      # only links to the per-commit URL). The comment is cosmetic: a failed
+      # GitHub API call must not turn a successful deploy red.
       - name: Comment preview URL on the PR
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -128,12 +130,17 @@ jobs:
           ALIAS_URL: ${{ steps.cf.outputs.pages-deployment-alias-url }}
           DEPLOY_URL: ${{ steps.cf.outputs.deployment-url }}
         run: |
+          set -o pipefail
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "No deployment URL from the deploy step; skipping the comment."
+            exit 0
+          fi
           marker='<!-- cloudflare-pages-preview -->'
           body="${marker}
           **Preview:** ${ALIAS_URL:-$DEPLOY_URL}
 
           This commit (\`${HEAD_SHA:0:7}\`): ${DEPLOY_URL}"
-          comment_id=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments?per_page=100" \
+          comment_id=$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments?per_page=100" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
             | head -n 1)
           if [ -n "$comment_id" ]; then
