@@ -1,0 +1,9 @@
+/* Type checking for Web Worker entry points (*.worker.ts), with the WebWorker lib instead of the DOM lib. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "webworker"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}
