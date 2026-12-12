@@ -1,8 +1,12 @@
 import { MetricsAggregator } from '../metrics/metrics-aggregator';
+import { errorMessage } from './error-message';
 import { ProducerCommand, ProducerMessage, ProducerSettings } from './producer-protocol';
 
 /** Minimum time between two snapshots posted to the main thread (ADR 0001). */
 export const SNAPSHOT_MIN_INTERVAL_MS = 100;
+
+/** Failed batches in a row after which a run stops (ADR 0008). */
+export const MAX_CONSECUTIVE_FAILED_BATCHES = 10;
 
 /** The part of the Wasm `Producer` the run controller uses. */
 export interface BatchGenerator {
@@ -32,23 +36,37 @@ interface Run {
   settings: ProducerSettings;
   generator: BatchGenerator;
   metrics: MetricsAggregator;
+  droppedBatches: number;
+  consecutiveFailures: number;
+  lastBatchError: string | null;
 }
 
 /**
  * Owns the producer run inside the Worker: generates a batch per interval,
  * feeds every batch into the run's metrics, and posts throttled snapshots
  * (ADR 0001). Apply replaces the run; Pause and Resume keep its totals.
+ *
+ * Errors (ADR 0008): a failed batch is dropped and counted, and generation
+ * goes on; `MAX_CONSECUTIVE_FAILED_BATCHES` failures in a row stop the run.
+ * Settings the generator rejects keep the previous run going. A Wasm trap
+ * stops everything for good.
  */
 export class RunController {
   private run: Run | null = null;
   private batchTimer: ReturnType<typeof setTimeout> | null = null;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSnapshotAt = Number.NEGATIVE_INFINITY;
+  /** Set after a Wasm trap; every later command is answered with it. */
+  private fatalError: string | null = null;
 
   constructor(private readonly deps: RunControllerDeps) {}
 
   /** Executes one command from the main thread. */
   handle(command: ProducerCommand): void {
+    if (this.fatalError !== null) {
+      this.postError(command.runId, this.fatalError);
+      return;
+    }
     switch (command.type) {
       case 'apply':
         this.apply(command.runId, command.settings);
@@ -63,14 +81,46 @@ export class RunController {
   }
 
   private apply(runId: number, settings: ProducerSettings): void {
+    let generator: BatchGenerator;
+    try {
+      generator = this.deps.createGenerator(this.deps.nextSeed(), settings.instrumentCount);
+    } catch (error) {
+      this.rejectSettings(runId, error);
+      return;
+    }
     this.stop();
     this.run?.generator.free();
-    this.run = null;
-    const generator = this.deps.createGenerator(this.deps.nextSeed(), settings.instrumentCount);
-    this.run = { runId, settings, generator, metrics: new MetricsAggregator(generator.symbols()) };
+    this.run = {
+      runId,
+      settings,
+      generator,
+      metrics: new MetricsAggregator(generator.symbols()),
+      droppedBatches: 0,
+      consecutiveFailures: 0,
+      lastBatchError: null,
+    };
     this.deps.post({ type: 'status', runId, state: 'running' });
     this.postSnapshot();
     this.scheduleBatch(settings.batchIntervalMs);
+  }
+
+  /**
+   * The generator refused the new settings. The previous run, if any, goes on
+   * under the new runId, because the main thread drops the old one.
+   */
+  private rejectSettings(runId: number, error: unknown): void {
+    if (!this.run) {
+      this.postError(runId, `Settings rejected by the generator: ${errorMessage(error)}`);
+      return;
+    }
+    this.postError(
+      runId,
+      `Settings rejected by the generator: ${errorMessage(error)}. The previous run continues.`,
+    );
+    this.run.runId = runId;
+    const state = this.batchTimer === null ? 'paused' : 'running';
+    this.deps.post({ type: 'status', runId, state });
+    this.postSnapshot();
   }
 
   private pause(): void {
@@ -102,10 +152,54 @@ export class RunController {
     const run = this.run;
     if (!run) return;
     const startedAt = this.deps.now();
-    run.metrics.applyBatch(run.generator.nextBatch(run.settings.updatesPerBatch));
+    try {
+      run.metrics.applyBatch(run.generator.nextBatch(run.settings.updatesPerBatch));
+      run.consecutiveFailures = 0;
+    } catch (error) {
+      if (error instanceof WebAssembly.RuntimeError) {
+        this.crash(run, error);
+        return;
+      }
+      run.droppedBatches++;
+      run.consecutiveFailures++;
+      run.lastBatchError = errorMessage(error);
+      if (run.consecutiveFailures >= MAX_CONSECUTIVE_FAILED_BATCHES) {
+        this.endRun(
+          run,
+          `Generation stopped after ${run.consecutiveFailures} failed batches in a row. ` +
+            `Last error: ${run.lastBatchError}`,
+        );
+        return;
+      }
+    }
     this.requestSnapshot();
     const spent = this.deps.now() - startedAt;
     this.scheduleBatch(Math.max(0, run.settings.batchIntervalMs - spent));
+  }
+
+  /** Stops the run for good: final snapshot, error, Wasm memory released. */
+  private endRun(run: Run, message: string): void {
+    this.stop();
+    this.postSnapshot();
+    this.postError(run.runId, message);
+    run.generator.free();
+    this.run = null;
+  }
+
+  /**
+   * After a trap the Wasm instance is in an unknown state, so neither this
+   * generator nor a new one from the same module can be trusted.
+   */
+  private crash(run: Run, error: WebAssembly.RuntimeError): void {
+    this.stop();
+    this.postSnapshot();
+    this.fatalError = `The generator crashed and cannot continue: ${error.message}`;
+    this.postError(run.runId, this.fatalError);
+    this.run = null;
+  }
+
+  private postError(runId: number, message: string): void {
+    this.deps.post({ type: 'error', runId, phase: 'run', message });
   }
 
   /** Posts a snapshot now, or once the throttle interval has passed. */
@@ -122,8 +216,15 @@ export class RunController {
   private postSnapshot(): void {
     if (this.snapshotTimer !== null) clearTimeout(this.snapshotTimer);
     this.snapshotTimer = null;
-    if (!this.run) return;
+    const run = this.run;
+    if (!run) return;
     this.lastSnapshotAt = this.deps.now();
-    this.deps.post({ type: 'snapshot', runId: this.run.runId, rows: this.run.metrics.snapshot() });
+    this.deps.post({
+      type: 'snapshot',
+      runId: run.runId,
+      rows: run.metrics.snapshot(),
+      droppedBatches: run.droppedBatches,
+      lastBatchError: run.lastBatchError,
+    });
   }
 }

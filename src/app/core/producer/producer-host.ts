@@ -1,3 +1,4 @@
+import { errorMessage } from './error-message';
 import { ProducerCommand } from './producer-protocol';
 import { RunController, RunControllerDeps } from './run-controller';
 
@@ -37,9 +38,4 @@ export class ProducerHost {
         }),
     );
   }
-}
-
-/** Readable text of anything thrown. */
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

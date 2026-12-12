@@ -21,6 +21,14 @@ export type ProducerErrorPhase = 'init' | 'run';
 
 /** Worker → main thread. Every message carries the `runId` it belongs to. */
 export type ProducerMessage =
-  | { type: 'snapshot'; runId: number; rows: MetricsRow[] }
+  | {
+      type: 'snapshot';
+      runId: number;
+      rows: MetricsRow[];
+      /** Batches of this run that failed and were skipped (ADR 0008). */
+      droppedBatches: number;
+      /** Error of the most recent dropped batch, or `null` when none was dropped. */
+      lastBatchError: string | null;
+    }
   | { type: 'status'; runId: number; state: 'running' | 'paused' }
   | { type: 'error'; runId: number; phase: ProducerErrorPhase; message: string };
