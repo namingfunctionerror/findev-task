@@ -18,5 +18,6 @@ const host = new ProducerHost({
 });
 
 addEventListener('message', (event: MessageEvent<ProducerCommand>) => {
+  // because handle returns Promise
   void host.handle(event.data);
 });
