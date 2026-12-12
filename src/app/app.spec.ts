@@ -104,6 +104,17 @@ describe('App shell', () => {
     await fixture.whenStable();
     expect(router.url).toBe('/');
   });
+
+  it('[APP-10] shows the brand name in the header with a decorative logo outside the nav', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const header = (fixture.nativeElement as HTMLElement).querySelector('header');
+
+    const brand = header?.querySelector('.brand');
+    expect(brand?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Findev Test');
+    expect(brand?.querySelector('.brand__logo')?.getAttribute('aria-hidden')).toBe('true');
+    expect(brand?.closest('nav')).toBeNull();
+  });
 });
 
 describe('App producer wiring', () => {
