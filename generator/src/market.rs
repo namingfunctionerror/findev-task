@@ -20,12 +20,14 @@ pub const MIN_PRICE_CENTS: i32 = 1;
 /// Highest mid price, in cents ($10,737,418.23).
 ///
 /// Not part of the model: a guard so that `ask = bid + spread` always fits in
-/// an `i32`. A random walk of ±2 cents per update would need billions of
-/// updates on one instrument to get near it.
+/// an `i32`. Only a very long run at the maximum rate can get near it.
 pub const MAX_MID_CENTS: i32 = i32::MAX / 2;
-/// Largest move of the mid price in one update, in cents; the step is
-/// uniform in `-MAX_STEP_CENTS..=MAX_STEP_CENTS`.
-pub const MAX_STEP_CENTS: i32 = 2;
+/// Internal units of the mid price per cent: the mid is kept in millionths
+/// of a cent, so steps smaller than a cent accumulate instead of being lost.
+pub const MICROCENTS_PER_CENT: i64 = 1_000_000;
+/// Largest move of the mid price in one update, in basis points of the
+/// mid; the step is uniform in `-MAX_STEP_BPS..=MAX_STEP_BPS` (±0.02%).
+pub const MAX_STEP_BPS: i32 = 2;
 /// Lowest start price, in cents ($10).
 pub const START_PRICE_MIN_CENTS: i32 = 1_000;
 /// Highest start price, in cents ($500).
@@ -34,6 +36,10 @@ pub const START_PRICE_MAX_CENTS: i32 = 50_000;
 pub const MIN_SPREAD_BPS: i32 = 1;
 /// Widest spread, in basis points of the mid.
 pub const MAX_SPREAD_BPS: i32 = 10;
+/// [`MIN_PRICE_CENTS`] in internal units.
+const MIN_MID_MICROCENTS: i64 = MIN_PRICE_CENTS as i64 * MICROCENTS_PER_CENT;
+/// [`MAX_MID_CENTS`] in internal units.
+const MAX_MID_MICROCENTS: i64 = MAX_MID_CENTS as i64 * MICROCENTS_PER_CENT;
 /// Basis points in one whole (100%).
 const BPS_PER_UNIT: i64 = 10_000;
 /// Largest quantity on either side of the book.
@@ -94,12 +100,26 @@ impl std::error::Error for GeneratorError {}
 /// State of one instrument between updates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Instrument {
-    /// Mid price, in cents. The bid and ask are placed around it.
-    pub mid_cents: i32,
+    /// Mid price, in millionths of a cent ([`MICROCENTS_PER_CENT`]). The bid
+    /// and ask are placed around it after rounding to a whole cent.
+    pub mid_microcents: i64,
     /// Quantity waiting on the bid side of the book.
     pub bid_quantity: i32,
     /// Quantity waiting on the ask side of the book.
     pub ask_quantity: i32,
+}
+
+impl Instrument {
+    /// Mid price rounded to the nearest whole cent (halves round up).
+    ///
+    /// Fails when the rounded price does not fit in an `i32`.
+    pub fn mid_cents(&self) -> Result<i32, GeneratorError> {
+        let cents = self
+            .mid_microcents
+            .saturating_add(MICROCENTS_PER_CENT / 2)
+            .div_euclid(MICROCENTS_PER_CENT);
+        i32::try_from(cents).map_err(|_| GeneratorError::ValueOverflow)
+    }
 }
 
 /// One market update: a simulated trade plus the current bid/ask snapshot.
@@ -153,7 +173,9 @@ impl Market {
         let mut rng = SplitMix64::new(seed);
         let instruments = (0..instrument_count)
             .map(|_| Instrument {
-                mid_cents: rng.uniform_i32(START_PRICE_MIN_CENTS, START_PRICE_MAX_CENTS),
+                mid_microcents: i64::from(
+                    rng.uniform_i32(START_PRICE_MIN_CENTS, START_PRICE_MAX_CENTS),
+                ) * MICROCENTS_PER_CENT,
                 bid_quantity: rng.uniform_i32(0, MAX_BOOK_QUANTITY),
                 ask_quantity: rng.uniform_i32(0, MAX_BOOK_QUANTITY),
             })
@@ -188,14 +210,18 @@ impl Market {
             .get_mut(slot)
             .ok_or(GeneratorError::NoInstruments)?;
 
-        let step = rng.uniform_i32(-MAX_STEP_CENTS, MAX_STEP_CENTS);
-        instrument.mid_cents = instrument
-            .mid_cents
+        // mid × (1 + step / 10,000), kept in micro-cents so that sub-cent
+        // steps of cheap instruments accumulate. Truncation toward zero loses
+        // under one micro-cent per step.
+        let step_bps = i64::from(rng.uniform_i32(-MAX_STEP_BPS, MAX_STEP_BPS));
+        let mid = instrument.mid_microcents;
+        let step = mid.saturating_mul(step_bps) / BPS_PER_UNIT;
+        instrument.mid_microcents = mid
             .saturating_add(step)
-            .clamp(MIN_PRICE_CENTS, MAX_MID_CENTS);
+            .clamp(MIN_MID_MICROCENTS, MAX_MID_MICROCENTS);
 
         // i64 keeps `mid × bps` and `bid + spread` free of overflow.
-        let mid = i64::from(instrument.mid_cents);
+        let mid = i64::from(instrument.mid_cents()?);
         let spread_bps = i64::from(rng.uniform_i32(MIN_SPREAD_BPS, MAX_SPREAD_BPS));
         let spread = (mid * spread_bps / BPS_PER_UNIT).max(1);
         let bid = (mid - spread / 2).max(i64::from(MIN_PRICE_CENTS));
@@ -306,6 +332,15 @@ mod tests {
             .collect()
     }
 
+    /// An instrument with the mid at `cents` and an empty book.
+    fn at_cents(cents: i32) -> Instrument {
+        Instrument {
+            mid_microcents: i64::from(cents) * MICROCENTS_PER_CENT,
+            bid_quantity: 0,
+            ask_quantity: 0,
+        }
+    }
+
     fn run(market: &mut Market, updates: usize) -> Vec<Update> {
         (0..updates)
             .map(|_| market.next_update().unwrap())
@@ -355,18 +390,16 @@ mod tests {
     /// GEN-13: an instrument at the 1-cent floor keeps positive prices and bid < ask
     #[test]
     fn mid_never_falls_below_one_cent() {
-        let start = Instrument {
-            mid_cents: MIN_PRICE_CENTS,
-            bid_quantity: 0,
-            ask_quantity: 0,
-        };
-        let mut market = Market::with_instruments(5, vec![start]);
+        let mut market = Market::with_instruments(5, vec![at_cents(MIN_PRICE_CENTS)]);
         let mut hit_floor = false;
         for _ in 0..LONG_RUN {
             let update = market.next_update().unwrap();
             assert_valid(&update, 1);
-            let mid = market.instruments()[0].mid_cents;
-            assert!(mid >= MIN_PRICE_CENTS, "mid {mid}");
+            let mid = market.instruments()[0].mid_microcents;
+            assert!(
+                mid >= i64::from(MIN_PRICE_CENTS) * MICROCENTS_PER_CENT,
+                "mid {mid}"
+            );
             hit_floor |= update.bid_cents == MIN_PRICE_CENTS;
         }
         assert!(hit_floor, "the run never reached the floor");
@@ -407,7 +440,8 @@ mod tests {
             assert_eq!(market.instruments().len(), MAX_INSTRUMENTS as usize);
             for i in market.instruments() {
                 assert!(
-                    (START_PRICE_MIN_CENTS..=START_PRICE_MAX_CENTS).contains(&i.mid_cents),
+                    (START_PRICE_MIN_CENTS..=START_PRICE_MAX_CENTS)
+                        .contains(&i.mid_cents().unwrap()),
                     "{i:?}"
                 );
                 assert!((0..=MAX_BOOK_QUANTITY).contains(&i.bid_quantity), "{i:?}");
@@ -420,21 +454,13 @@ mod tests {
     #[test]
     fn start_prices_differ_between_instruments() {
         let market = Market::new(11, MAX_INSTRUMENTS).unwrap();
-        let first = market.instruments()[0].mid_cents;
-        assert!(market.instruments().iter().any(|i| i.mid_cents != first));
-    }
-
-    /// GEN-19: the mid moves by at most 2 cents per update
-    #[test]
-    fn mid_moves_at_most_two_cents_per_update() {
-        let mut market = Market::new(3, 5).unwrap();
-        for _ in 0..LONG_RUN {
-            let before = market.instruments().to_vec();
-            let update = market.next_update().unwrap();
-            let i = update.instrument as usize;
-            let delta = market.instruments()[i].mid_cents - before[i].mid_cents;
-            assert!(delta.abs() <= MAX_STEP_CENTS, "delta {delta}");
-        }
+        let first = market.instruments()[0].mid_microcents;
+        assert!(
+            market
+                .instruments()
+                .iter()
+                .any(|i| i.mid_microcents != first)
+        );
     }
 
     /// GEN-20: book quantities move by at most the book step per update
@@ -608,16 +634,11 @@ mod tests {
     /// GEN-36: a mid at the overflow guard keeps bid < ask without overflow
     #[test]
     fn mid_at_overflow_guard_keeps_bid_below_ask() {
-        let start = Instrument {
-            mid_cents: MAX_MID_CENTS,
-            bid_quantity: 0,
-            ask_quantity: 0,
-        };
-        let mut market = Market::with_instruments(6, vec![start]);
+        let mut market = Market::with_instruments(6, vec![at_cents(MAX_MID_CENTS)]);
         for _ in 0..10_000 {
             let update = market.next_update().unwrap();
             assert_valid(&update, 1);
-            assert!(market.instruments()[0].mid_cents <= MAX_MID_CENTS);
+            assert!(market.instruments()[0].mid_cents().unwrap() <= MAX_MID_CENTS);
         }
     }
 
@@ -666,7 +687,9 @@ mod tests {
         let mut market = Market::new(9, 5).unwrap();
         for _ in 0..LONG_RUN {
             let update = market.next_update().unwrap();
-            let mid = market.instruments()[update.instrument as usize].mid_cents;
+            let mid = market.instruments()[update.instrument as usize]
+                .mid_cents()
+                .unwrap();
             assert!(
                 update.bid_cents <= mid && mid <= update.ask_cents,
                 "mid {mid}, {update:?}"
@@ -677,20 +700,92 @@ mod tests {
     /// GEN-44: the spread is 1–10 basis points of the mid, at least 1 cent
     #[test]
     fn spread_follows_basis_point_rule() {
-        let start = |mid_cents| Instrument {
-            mid_cents,
-            bid_quantity: 0,
-            ask_quantity: 0,
-        };
         // A cheap instrument hits the 1-cent minimum; an expensive one shows the bps range.
-        let mut market = Market::with_instruments(10, vec![start(1_000), start(500_000)]);
+        let mut market = Market::with_instruments(10, vec![at_cents(1_000), at_cents(500_000)]);
         for _ in 0..LONG_RUN {
             let update = market.next_update().unwrap();
-            let mid = i64::from(market.instruments()[update.instrument as usize].mid_cents);
+            let mid = i64::from(
+                market.instruments()[update.instrument as usize]
+                    .mid_cents()
+                    .unwrap(),
+            );
             let spread = i64::from(update.ask_cents - update.bid_cents);
             let allowed = (MIN_SPREAD_BPS..=MAX_SPREAD_BPS)
                 .any(|bps| spread == (mid * i64::from(bps) / BPS_PER_UNIT).max(1));
             assert!(allowed, "spread {spread} for mid {mid}");
         }
+    }
+
+    /// GEN-46: each update moves the mid by a whole number of basis points in -2..=+2
+    #[test]
+    fn mid_moves_by_at_most_two_basis_points() {
+        let mut market = Market::new(3, 5).unwrap();
+        for _ in 0..LONG_RUN {
+            let before = market.instruments().to_vec();
+            let update = market.next_update().unwrap();
+            let i = update.instrument as usize;
+            let (old, new) = (
+                before[i].mid_microcents,
+                market.instruments()[i].mid_microcents,
+            );
+            let moved_by_bps = (-2..=2_i64).any(|bps| new == old + old * bps / BPS_PER_UNIT);
+            assert!(moved_by_bps, "mid {old} -> {new}");
+        }
+    }
+
+    /// GEN-47: a cheap instrument keeps moving because sub-cent steps accumulate
+    #[test]
+    fn cheap_instrument_moves_through_accumulated_sub_cent_steps() {
+        // At $10 one step is at most 0.2 cents; rounding each step to a cent would freeze it.
+        let mut market = Market::with_instruments(13, vec![at_cents(1_000)]);
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..20_000 {
+            market.next_update().unwrap();
+            seen.insert(market.instruments()[0].mid_cents().unwrap());
+        }
+        assert!(seen.len() >= 5, "rounded mids seen: {seen:?}");
+    }
+
+    /// GEN-48: the mid is rounded to the nearest cent for output, halves up
+    #[test]
+    fn mid_rounds_to_nearest_cent() {
+        let mid = |mid_microcents| Instrument {
+            mid_microcents,
+            bid_quantity: 0,
+            ask_quantity: 0,
+        };
+        assert_eq!(mid(1_499_999).mid_cents(), Ok(1));
+        assert_eq!(mid(1_500_000).mid_cents(), Ok(2));
+        assert_eq!(mid(2_000_000).mid_cents(), Ok(2));
+    }
+
+    /// GEN-49: an expensive instrument can move by more than 2 cents in one update
+    #[test]
+    fn expensive_instrument_moves_in_percent() {
+        // At $5,000 one basis point is 50 cents.
+        let mut market = Market::with_instruments(14, vec![at_cents(500_000)]);
+        let mut largest = 0;
+        for _ in 0..1_000 {
+            let before = market.instruments()[0].mid_cents().unwrap();
+            market.next_update().unwrap();
+            let after = market.instruments()[0].mid_cents().unwrap();
+            largest = largest.max((after - before).abs());
+        }
+        // 2 bps of $5,000 is 100 cents; the drifted mid and rounding allow ±1.
+        assert!(
+            (99..=101).contains(&largest),
+            "largest move {largest} cents"
+        );
+    }
+
+    /// GEN-50: a mid too large for the 32-bit transport is reported as ValueOverflow
+    #[test]
+    fn oversized_mid_reports_value_overflow() {
+        let huge = Instrument {
+            mid_microcents: i64::MAX,
+            bid_quantity: 0,
+            ask_quantity: 0,
+        };
+        assert_eq!(huge.mid_cents(), Err(GeneratorError::ValueOverflow));
     }
 }

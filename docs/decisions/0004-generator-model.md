@@ -1,7 +1,10 @@
 # 0004. Market data generator model
 
 - Status: Accepted
-- Date: 2026-12-11
+- Date: 2026-12-11, amended 2026-12-12 (price evolution)
+
+> Changed on 2026-12-12 from an additive ±2¢ step: a fixed cent step made
+> expensive instruments look frozen; real prices move in percentages.
 
 ## Context
 The Rust/Wasm generator produces market updates: one simulated trade plus the
@@ -14,14 +17,17 @@ updates per second.
 
 ## Options
 Price evolution:
-1. **Additive random walk in cents.** (chosen) Each update moves the mid
-   price by a small random number of cents. Simplest to implement, test and
-   explain.
-2. **Percentage random walk with mean reversion.** Steps scale with the price,
-   and a pull toward the start price keeps it in a band at any rate. More
-   realistic, more parameters.
-3. **Order-flow model.** Trades move the price. Most realistic, most code and
-   tuning; not required by the spec.
+1. **Percentage random walk (multiplicative step, no mean reversion).**
+   (chosen) Each update moves the mid by a small random number of basis
+   points, so every instrument moves by the same relative amount whatever its
+   price. Still one line of model code.
+2. **Additive random walk in cents.** Rejected (used until 2026-12-12): one
+   fixed cent step is large for a $10 instrument and invisible for a $500 one.
+3. **Percentage random walk with mean reversion.** Rejected: the pull toward
+   the start price adds parameters to tune and explain; the spec needs no
+   bounded band.
+4. **Order-flow model.** Rejected: trades move the price; most realistic, but
+   most code and tuning, and not required by the spec.
 
 Trade side (bid or ask):
 1. **Fair coin, 50/50.**
@@ -42,14 +48,22 @@ Random number generator:
 One update, in order:
 1. **Instrument:** uniform random index `0..N-1`; repeats within a batch are
    allowed.
-2. **Mid price:** `mid = max(mid + step, MIN_PRICE_CENTS)`, where `step` is
-   uniform in `-2..=+2` cents and `MIN_PRICE_CENTS = 1`. The step is the same
-   for every instrument. The model has no upper bound; a technical overflow
-   guard caps the mid at `MAX_MID_CENTS = i32::MAX / 2` (about $10.7M), so
-   `ask = bid + spread` always fits in the `Int32Array` transport. A ±2-cent
-   walk would need around 10^18 steps to reach it, so it is unreachable in
-   practice; it turns "prices stay positive and `bid < ask`" from a
-   probability into a guarantee (CLAUDE.md Rust rule 6).
+2. **Mid price:** `mid = mid × (1 + step_bps / 10,000)`, where `step_bps` is
+   a uniform integer in `-2..=+2` (−0.02% to +0.02%), the same for every
+   instrument. The mid is stored as an `i64` in millionths of a cent
+   (micro-cents), so the tiny steps of cheap instruments accumulate instead
+   of rounding to 0; the step is computed in integers
+   (`mid × step_bps / 10,000`, truncated, under one micro-cent lost per
+   step). Not chosen: rounding each step to whole cents (a $10 instrument
+   would freeze) and stochastic rounding (noise that is harder to test). The
+   bid, ask and trade price are built from the mid rounded to the nearest
+   whole cent (halves up). The mid is clamped to at least `MIN_PRICE_CENTS = 1`
+   cent. The model has no upper bound; a technical overflow guard caps the
+   mid at `MAX_MID_CENTS = i32::MAX / 2` (about $10.7M), so
+   `ask = bid + spread` always fits in the `Int32Array` transport. Both
+   clamps work in micro-cents with saturating `i64` arithmetic and turn
+   "prices stay positive and `bid < ask`" from a probability into a guarantee
+   (CLAUDE.md Rust rule 6).
 3. **Spread:** random, 1–10 basis points (0.01–0.1%) of the mid, at least
    1 cent. `bid = max(mid - spread / 2, 1)`, `ask = bid + spread`, so
    `0 < bid < ask` always holds.
@@ -76,19 +90,25 @@ Run setup:
 ## Consequences
 - Trades do not move the price; the last trade price follows the mid because
   it is always the bid or the ask around it.
-- With one fixed step, a $10 instrument moves visibly (0.2% per step) and a
-  $500 instrument barely moves. Accepted for simplicity.
-- A random walk drifts roughly as `step × √steps` (σ ≈ 1.41 cents per
-  step): about $5 per hour per instrument at default settings (5
-  instruments). At the maximum rate (20,000 updates/s) the updates are shared
-  between instruments: about $120 per hour with one instrument, $54 with 5
-  and $17 with 50. A
-  cheap instrument can therefore sit at the 1-cent floor for a while; prices
-  stay positive by construction.
+- Every instrument moves by the same percentage per step. A cheap
+  instrument's displayed price changes by 1¢ less often: at $10 one step is
+  at most 0.2¢, so several steps add up before the rounded price moves.
+- The walk drifts roughly as `1.41 bps × √steps` in log terms (σ ≈ 1.41 bps
+  per step): about ±5% per hour per instrument at default settings
+  (5 instruments, 200 updates/s). At the maximum rate (20,000 updates/s) the
+  updates are shared between instruments: roughly ×/÷ 3 per hour with one
+  instrument, ×/÷ 1.7 with 5 and ±18% with 50.
+- Long runs at the maximum settings can therefore reach the bounds: with one
+  instrument, the 1-cent floor or the overflow guard is a matter of tens of
+  hours, so both clamps matter; prices stay positive and inside `i32` by
+  construction.
+- A symmetric percentage walk keeps its mean but its median drifts down by
+  about σ²/2 per step (1 × 10⁻⁸): negligible at default settings, about
+  halving the median per hour at the maximum rate with one instrument.
 - The trade side is not a separate field: it is visible as
   `price == ask` (buyer-initiated) or `price == bid` (seller-initiated). The
   dashboard metrics do not need it.
-- Not modeled, by design: percentage price moves, price impact of trades,
-  multiple book levels, volatility clustering.
+- Not modeled, by design: mean reversion, price impact of trades, multiple
+  book levels, volatility clustering.
 - Every invariant is checked by GEN-xx tests over a long run with a fixed
   seed.
