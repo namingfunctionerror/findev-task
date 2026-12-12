@@ -16,7 +16,13 @@ function heading(harness: RouterTestingHarness): string | undefined {
 
 describe('App routing', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        // The dashboard reads ProducerService; jsdom has no Worker.
+        { provide: PRODUCER_WORKER_FACTORY, useValue: () => new FakeWorker() },
+      ],
+    });
   });
 
   it('[APP-01] opens the dashboard at the root URL', async () => {
