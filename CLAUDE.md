@@ -53,7 +53,8 @@ Do not change these without the user's explicit approval.
   drops any message with a stale `runId`.
 - Prices are integer cents everywhere; round only for display. A zero
   denominator shows an unavailable value (`—`); before any data: `—` and
-  volume 0.
+  volume 0. The generator may keep the mid internally in integer
+  micro-cents; every emitted price is integer cents (ADR 0004).
 - Call `generator.free()` when a run is replaced and `worker.terminate()`
   when the producer is no longer needed.
 
