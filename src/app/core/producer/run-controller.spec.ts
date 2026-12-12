@@ -351,30 +351,30 @@ describe('RunController', () => {
     expect(t.messages.at(-1)).toEqual({ type: 'error', runId: 2, phase: 'run', message });
   });
 
-  it('[RUN-19] keeps the previous run going under the new runId when the generator rejects the settings', () => {
+  it('[RUN-27] stops the previous run and reports the error when the generator rejects the settings', () => {
     const t = setup({ rejectAfter: 1 });
     t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
     vi.advanceTimersByTime(500);
 
-    t.controller.handle({ type: 'apply', runId: 2, settings: { ...DEFAULTS, instrumentCount: 0 } });
-    expect(t.messages.slice(-3)).toEqual([
-      {
-        type: 'error',
-        runId: 2,
-        phase: 'run',
-        message:
-          'Settings rejected by the generator: instrument count must be between 1 and 50, got 0. The previous run continues.',
-      },
-      { type: 'status', runId: 2, state: 'running' },
-      expect.objectContaining({ type: 'snapshot', runId: 2 }),
-    ]);
-    expect(t.totalVolume()).toBe(100);
-    vi.advanceTimersByTime(500);
+    t.controller.handle({
+      type: 'apply',
+      runId: 2,
+      settings: { ...DEFAULTS, instrumentCount: 0 },
+    });
+    const rejectedAt = t.messages.length;
+    vi.advanceTimersByTime(5_000);
 
-    expect(t.generators[0].freed).toBe(false);
-    expect(t.generators[0].batchSizes.length).toBe(2);
-    expect(t.snapshots().at(-1)).toMatchObject({ runId: 2 });
-    expect(t.totalVolume()).toBe(200);
+    expect(t.messages.at(-1)).toEqual({
+      type: 'error',
+      runId: 2,
+      phase: 'run',
+      message:
+        'Settings rejected by the generator: instrument count must be between 1 and 50, got 0',
+    });
+    expect(t.messages.length).toBe(rejectedAt);
+    expect(t.messages.slice(rejectedAt - 1).every((m) => m.runId === 2)).toBe(true);
+    expect(t.generators[0].freed).toBe(true);
+    expect(t.generators[0].batchSizes.length).toBe(1);
   });
 
   it('[RUN-20] reports rejected settings without starting anything when there is no previous run', () => {

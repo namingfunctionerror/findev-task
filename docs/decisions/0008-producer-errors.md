@@ -28,11 +28,11 @@ the whole screen down.
   row the run stops (final snapshot, `error` message with phase `run`,
   `generator.free()`). The generator is deterministic, so a repeating failure
   is a bug, not noise. A successful batch resets the count.
-- **Settings rejected by the generator on Apply:** the previous run keeps
-  going, under the new runId because the main thread drops the old one; an
-  `error` message explains it. Without a previous run, only the error is
-  posted. (The settings form validates the same ranges, so this is a last line
-  of defence.)
+- **Settings rejected by the generator on Apply:** the previous run stops and
+  is freed, and the new runId gets an `error` message. Continuing the old run
+  was considered, but the main thread has already moved to the new runId, so
+  the old totals would show up as the new run's, against §2 of the spec. The
+  settings form validates the same ranges, so this is a last line of defence.
 - **Final errors:** a failed Wasm load or stride mismatch answers every command
   with an `error` of phase `init`. A Wasm trap, in `nextBatch` or in the `Producer`
   constructor, stops the run and answers every later command with an `error`,
@@ -42,6 +42,4 @@ the whole screen down.
 - Trades of a dropped batch are not counted; the counter makes that visible.
 - The UI needs three presentations: a warning (dropped batches), a run error
   (stopped; Apply restarts) and an init error (nothing works; reload).
-- A run continued after rejected settings keeps its old totals under the new
-  runId, so in that case Apply does not clear the table.
-- Tests: RUN-11, RUN-12, RUN-14–RUN-23.
+- Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27.

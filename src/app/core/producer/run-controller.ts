@@ -48,8 +48,8 @@ interface Run {
  *
  * Errors (ADR 0008): a failed batch is dropped and counted, and generation
  * goes on; `MAX_CONSECUTIVE_FAILED_BATCHES` failures in a row stop the run.
- * Settings the generator rejects keep the previous run going. A Wasm trap
- * stops everything for good.
+ * Settings the generator rejects stop the previous run with an error. A Wasm
+ * trap stops everything for good.
  */
 export class RunController {
   private run: Run | null = null;
@@ -109,22 +109,14 @@ export class RunController {
   }
 
   /**
-   * The generator refused the new settings. The previous run, if any, goes on
-   * under the new runId, because the main thread drops the old one.
+   * The generator refused the new settings. The previous run stops (the main
+   * thread already dropped it for the new runId), and the new run gets the error.
    */
   private rejectSettings(runId: number, error: unknown): void {
-    if (!this.run) {
-      this.postError(runId, `Settings rejected by the generator: ${errorMessage(error)}`);
-      return;
-    }
-    this.postError(
-      runId,
-      `Settings rejected by the generator: ${errorMessage(error)}. The previous run continues.`,
-    );
-    this.run.runId = runId;
-    const state = this.batchTimer === null ? 'paused' : 'running';
-    this.deps.post({ type: 'status', runId, state });
-    this.postSnapshot();
+    this.stop();
+    this.run?.generator.free();
+    this.run = null;
+    this.postError(runId, `Settings rejected by the generator: ${errorMessage(error)}`);
   }
 
   /** Commands for another run than the current one are ignored. */
