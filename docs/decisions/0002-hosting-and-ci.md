@@ -48,8 +48,12 @@ Cloudflare Pages, Direct Upload from GitHub Actions (`.github/workflows/ci.yml`)
 - `app` job: `bun install --frozen-lockfile`, Wasm build (wasm-pack),
   lint, `bun run test`, production build; it uploads `dist` as an artifact.
 - `deploy` job runs only when both jobs pass: `main` goes to production
-  (`findev-task.pages.dev`), a PR branch to its preview URL. The GitHub
-  Deployment shows the link in the PR.
+  (`findev-task.pages.dev`), a PR branch to its preview URL
+  (`<branch-alias>.findev-task.pages.dev`, where Cloudflare lowercases the
+  branch name, replaces `/` and other characters with `-`, and may truncate
+  it). A single bot comment in the PR,
+  updated on every push, links the branch preview and the latest deployment
+  (the GitHub Deployment entry links only to the per-commit URL).
 - `main` is protected by a ruleset: changes go through a PR, and CI must be
   green to merge.
 - Tool versions are pinned: Rust in `generator/rust-toolchain.toml`, bun in
