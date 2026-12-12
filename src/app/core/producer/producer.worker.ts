@@ -3,8 +3,8 @@
  * Entry point of the single producer Worker: wires the host to the real Wasm
  * generator, Worker messaging, a random seed per run (ADR 0007) and a
  * monotonic clock. The logic behind it is unit-tested; this wiring is checked
- * only by `tsc -p tsconfig.worker.json` (in `bun run build:app`) until
- * `ProducerService` creates the Worker.
+ * by `tsc -p tsconfig.worker.json` (in `bun run build:app`). `ProducerService`
+ * creates this Worker once per application.
  */
 import { ProducerHost } from './producer-host';
 import { ProducerCommand } from './producer-protocol';
