@@ -40,6 +40,10 @@
             {{ row.imbalance | imbalance }}
           </td>
         </tr>
+      } @empty {
+        <tr>
+          <td colspan="6" class="value-unavailable">{{ placeholder() }}</td>
+        </tr>
       }
     </tbody>
   </table>

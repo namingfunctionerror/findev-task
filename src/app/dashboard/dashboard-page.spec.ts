@@ -143,6 +143,31 @@ describe('DashboardPage', () => {
     expect(button()?.disabled).toBe(false);
   });
 
+  it('[UI-24] shows a full-width placeholder row until the first snapshot, and no data after an init error', async () => {
+    const { root, snapshot } = await render();
+    const placeholder = () => root.querySelector('tbody td[colspan="6"]');
+
+    expect(root.querySelectorAll('tbody tr').length).toBe(1);
+    expect(placeholder()?.textContent?.trim()).toBe('Waiting for data…');
+
+    await snapshot([EMPTY]);
+    expect(placeholder()).toBeNull();
+
+    TestBed.resetTestingModule();
+    const failed = await render();
+    await failed.emit({ type: 'error', runId: 1, phase: 'init', message: 'Wasm failed to load' });
+    expect(failed.root.querySelector('tbody td[colspan="6"]')?.textContent?.trim()).toBe(
+      'No data.',
+    );
+  });
+
+  it('[UI-25] leaves out the last error when a snapshot reports skipped batches without one', async () => {
+    const { snapshot, alert } = await render();
+
+    await snapshot([WORKED], 2, null);
+    expect(alert()).toBe('2 batches failed and were skipped.');
+  });
+
   it('[UI-23] keeps a level-one page heading for the dashboard', async () => {
     const { root } = await render();
 

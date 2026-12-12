@@ -8,7 +8,9 @@ Desktop only (1280 px and wider), dark theme, monospace type.
 - Why tokens + scoped CSS and no utility classes: [ADR 0012](decisions/0012-styling-approach.md)
 
 Rule: components use tokens, never raw color or size values. Layout CSS lives
-in each component's scoped styles.
+in each component's scoped styles. Exception: geometry that belongs to one
+drawn shape stays in that component's CSS with a comment (the logo diamond's
+side and margin, the spinner's stroke width and speed).
 
 ## Tokens
 

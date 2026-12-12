@@ -41,8 +41,9 @@
   }
 }
 
+/* Without motion the ring stays still; the "Starting…" text carries the state. */
 @media (prefers-reduced-motion: reduce) {
   .status__indicator--spinner {
-    animation-duration: 2.4s;
+    animation: none;
   }
 }

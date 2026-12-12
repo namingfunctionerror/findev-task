@@ -35,8 +35,14 @@ export class DashboardPage {
     const dropped = this.producer.droppedBatches();
     if (dropped === 0) return null;
     const what = dropped === 1 ? 'batch failed and was skipped' : 'batches failed and were skipped';
-    return `${dropped} ${what}. Last error: ${this.producer.lastBatchError()}`;
+    const last = this.producer.lastBatchError();
+    return last === null ? `${dropped} ${what}.` : `${dropped} ${what}. Last error: ${last}`;
   });
+
+  /** Text of the single row shown while there are no instrument rows. */
+  protected readonly placeholder = computed(() =>
+    this.producer.status().state === 'error' ? 'No data.' : 'Waiting for data…',
+  );
 
   protected toggle(): void {
     if (this.paused()) this.producer.resume();
