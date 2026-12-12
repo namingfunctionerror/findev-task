@@ -10,6 +10,13 @@ export interface ProducerSettings {
   batchIntervalMs: number;
 }
 
+/** Settings the application starts with (task-description.md §2). */
+export const DEFAULT_SETTINGS: Readonly<ProducerSettings> = Object.freeze({
+  instrumentCount: 5,
+  updatesPerBatch: 100,
+  batchIntervalMs: 500,
+});
+
 /** Main thread → Worker. Every command names the run it belongs to. */
 export type ProducerCommand =
   | { type: 'apply'; runId: number; settings: ProducerSettings }

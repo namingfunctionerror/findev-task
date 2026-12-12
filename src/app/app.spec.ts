@@ -1,10 +1,14 @@
-import { Component } from '@angular/core';
+import { ApplicationInitStatus, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
+import { appConfig } from './app.config';
 import { routes } from './app.routes';
+import { DEFAULT_SETTINGS } from './core/producer/producer-protocol';
+import { PRODUCER_WORKER_FACTORY, ProducerService } from './core/producer/producer-service';
+import { FakeWorker } from './core/producer/testing/fake-producer-worker';
 
 function heading(harness: RouterTestingHarness): string | undefined {
   return harness.routeNativeElement?.querySelector('h1')?.textContent?.trim();
@@ -99,5 +103,68 @@ describe('App shell', () => {
     dashboard.click();
     await fixture.whenStable();
     expect(router.url).toBe('/');
+  });
+});
+
+describe('App producer wiring', () => {
+  let workers: FakeWorker[];
+
+  beforeEach(() => {
+    workers = [];
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        {
+          provide: PRODUCER_WORKER_FACTORY,
+          useValue: () => {
+            const worker = new FakeWorker();
+            workers.push(worker);
+            return worker;
+          },
+        },
+      ],
+    });
+  });
+
+  it('[APP-07] starts the producer with the default settings at bootstrap, before any page asks for it', async () => {
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+
+    expect(workers.length).toBe(1);
+    expect(workers[0].posted).toEqual([{ type: 'apply', runId: 1, settings: DEFAULT_SETTINGS }]);
+  });
+
+  it('[APP-08] keeps the single Worker and its run when navigating between pages', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.navigateByUrl('/settings');
+    await harness.navigateByUrl('/');
+    await harness.navigateByUrl('/settings');
+
+    expect(workers.length).toBe(1);
+    expect(workers[0].terminated).toBe(false);
+    expect(workers[0].posted).toEqual([{ type: 'apply', runId: 1, settings: DEFAULT_SETTINGS }]);
+  });
+  it('[APP-09] keeps the paused state and the values of the run when navigating between pages', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const producer = TestBed.inject(ProducerService);
+    const rows = [
+      {
+        symbol: 'ALFA',
+        lastPriceCents: 10200,
+        spreadCents: 4,
+        volume: 40,
+        vwapCents: 10150,
+        imbalance: 0.2,
+      },
+    ];
+    workers[0].emit({ type: 'snapshot', runId: 1, rows, droppedBatches: 0, lastBatchError: null });
+    workers[0].emit({ type: 'status', runId: 1, state: 'paused' });
+
+    await harness.navigateByUrl('/settings');
+    await harness.navigateByUrl('/');
+
+    expect(TestBed.inject(ProducerService)).toBe(producer);
+    expect(producer.status()).toEqual({ state: 'paused' });
+    expect(producer.rows()).toEqual(rows);
+    expect(workers[0].posted).toEqual([{ type: 'apply', runId: 1, settings: DEFAULT_SETTINGS }]);
   });
 });
