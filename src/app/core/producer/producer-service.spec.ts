@@ -211,7 +211,7 @@ describe('ProducerService', () => {
     expect(t.worker.posted).toEqual([{ type: 'apply', runId: 1, settings: DEFAULT_SETTINGS }]);
   });
 
-  it('[RUN-42] starts the next run from a paused one and ignores the old run’s late paused status', () => {
+  it('[RUN-42] sends the next run’s apply from a paused run and ignores the old run’s late paused status', () => {
     const t = setup();
     t.worker.emit({ type: 'status', runId: 1, state: 'paused' });
 
@@ -240,6 +240,16 @@ describe('ProducerService', () => {
     t.worker.emit(snapshot(1, [row('ALFA', 80)]));
 
     expect(t.service.rows()).toEqual([]);
+  });
+
+  it('[RUN-45] keeps the applied settings apart from the object passed to apply', () => {
+    const t = setup();
+    const draft: ProducerSettings = { ...NEW_SETTINGS };
+
+    t.service.apply(draft);
+    draft.instrumentCount = 50;
+
+    expect(t.service.settings()).toEqual(NEW_SETTINGS);
   });
 
   it('[RUN-40] terminates the Worker when the application is destroyed', () => {

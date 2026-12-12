@@ -87,7 +87,7 @@ export class ProducerService {
   apply(settings: Readonly<ProducerSettings>): void {
     if (this.workerBroken) return;
     this.runId++;
-    this._settings.set(settings);
+    this._settings.set({ ...settings });
     this._rows.set([]);
     this._status.set({ state: 'starting' });
     this._droppedBatches.set(0);
