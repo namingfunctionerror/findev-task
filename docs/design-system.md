@@ -76,11 +76,13 @@ Named by pixels: `--space-6`, `-8`, `-10`, `-12`, `-16`, `-20`, `-32`.
 | `--radius-panel` | 6 px (panels) |
 | `--size-button-height` | 30 px |
 | `--size-input-height` | 32 px |
+| `--size-input-width` | 200 px (number inputs in the settings form) |
 | `--size-table-head-height` | 32 px |
 | `--size-table-row-height` | 36 px |
 | `--size-panel-header-height` | 48 px |
 | `--size-app-header-height` | 52 px |
 | `--size-content-max-width` | 1100 px |
+| `--size-form-max-width` | 480 px (settings panel) |
 | `--size-status-dot` | 6 px |
 | `--size-icon` | 10 px |
 
