@@ -52,7 +52,5 @@ tab, batches counted in the Worker over 60 s:
 - Option 3: 1,147 batches in 60.0 s = **19.12/s**, 4.4% below the nominal
   rate: about 2.3 ms of timer lateness per 50 ms period. Fails the 2% bar,
   so the timer moved to option 4 (RUN-47).
-
-## Pending verification
-Measure option 4 the same way on the PR preview before merge and record the
-result above.
+- Option 4, PR preview build, same machine and method: 1,200 batches in
+  60.0 s = **20.00/s**, the nominal rate. Passes the 2% bar.
