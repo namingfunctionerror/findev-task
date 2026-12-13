@@ -26,7 +26,36 @@ import {
   selector: 'app-settings-page',
   imports: [Button, FormRoot, NumberField, Panel, RouterLink],
   templateUrl: './settings-page.html',
-  styleUrl: './settings-page.css',
+  styles: `
+    .settings {
+      max-width: var(--size-form-max-width);
+    }
+
+    .settings__fields {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-16);
+      padding: var(--space-16);
+    }
+
+    .settings__footer {
+      display: flex;
+      align-items: center;
+      gap: var(--space-16);
+      padding: var(--space-12) var(--space-16);
+      border-top: 1px solid var(--color-border);
+    }
+
+    .settings__note {
+      margin: 0;
+      font-size: var(--font-size-11);
+      color: var(--color-text-secondary);
+    }
+
+    .settings__note a {
+      color: var(--color-text);
+    }
+  `,
 })
 export class SettingsPage {
   private readonly producer = inject(ProducerService);
@@ -49,8 +78,8 @@ export class SettingsPage {
     },
   });
 
-  /** True right after a successful Apply; any edit of the draft resets it. */
-  protected readonly justApplied = linkedSignal({ source: this.draft, computation: () => false });
+  /** True right after a valid Apply; any edit of the draft resets it. */
+  private readonly justApplied = linkedSignal({ source: this.draft, computation: () => false });
 
   /**
    * A failed Worker or a trapped generator ignores Apply until a reload
@@ -61,4 +90,10 @@ export class SettingsPage {
     if (status.state !== 'error' || status.phase === 'run') return null;
     return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
   });
+
+  /**
+   * Confirms Apply only while no error says the run cannot start: a failed
+   * Worker ignores Apply, and a trapped generator answers it with an error.
+   */
+  protected readonly confirmed = computed(() => this.justApplied() && this.alert() === null);
 }

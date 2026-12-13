@@ -24,7 +24,7 @@
     <div class="settings__footer">
       <button appButton type="submit">Apply</button>
       <p class="settings__note" aria-live="polite">
-        @if (justApplied()) {
+        @if (confirmed()) {
           Applied. A new run has started. <a routerLink="/">Go to the dashboard</a>
         } @else {
           Apply starts a new run and clears current values.

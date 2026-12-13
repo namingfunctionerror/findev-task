@@ -214,4 +214,24 @@ describe('SettingsPage', () => {
 
     expect(root.querySelector('[role="alert"]')).toBeNull();
   });
+
+  it('[UI-48] does not confirm Apply after the Worker has failed', async () => {
+    const { worker, fixture, apply, note } = await render();
+    worker.fail('Script error');
+    await fixture.whenStable();
+
+    await apply();
+
+    expect(note()).toBe('Apply starts a new run and clears current values.');
+  });
+
+  it('[UI-49] drops the confirmation when the generator answers Apply with a fatal error', async () => {
+    const { emit, apply, note } = await render();
+    await emit({ type: 'error', runId: 1, phase: 'fatal', message: 'Wasm trap' });
+
+    await apply();
+    await emit({ type: 'error', runId: 2, phase: 'fatal', message: 'Wasm trap' });
+
+    expect(note()).toBe('Apply starts a new run and clears current values.');
+  });
 });

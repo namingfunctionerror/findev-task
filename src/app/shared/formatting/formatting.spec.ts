@@ -1,4 +1,4 @@
-import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from './formatting';
+import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe, withPeriod } from './formatting';
 
 describe('PricePipe', () => {
   const price = new PricePipe();
@@ -63,5 +63,14 @@ describe('imbalanceTone', () => {
     expect(imbalanceTone(0.004)).toBe('zero');
     expect(imbalanceTone(-0.004)).toBe('zero');
     expect(imbalanceTone(null)).toBe('unavailable');
+  });
+});
+
+describe('withPeriod', () => {
+  it('[UI-50] ends a message with a period unless it already ends a sentence', () => {
+    expect(withPeriod('Wasm trap')).toBe('Wasm trap.');
+    expect(withPeriod('Wasm trap.')).toBe('Wasm trap.');
+    expect(withPeriod('Failed!')).toBe('Failed!');
+    expect(withPeriod('Why?')).toBe('Why?');
   });
 });
