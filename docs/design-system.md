@@ -194,7 +194,9 @@ Inactive: `--color-text-secondary`, `--color-text` on hover.
 
 ### Inline alert
 A line under the panel header: padding 10 16, 12 px, `--color-negative`,
-bottom border `--color-border`, `role="alert"`. No icon, no actions.
+bottom border `--color-border`. No icon, no actions. Panel `error` renders it
+with `role="alert"` (the producer stopped); Panel `warning` renders it inside
+an always-present polite `role="status"` region (skipped batches, ADR 0008).
 
 ### Formatting
 Pure functions (`formatPrice`, `formatVolume`, `formatImbalance`, `imbalanceTone`)

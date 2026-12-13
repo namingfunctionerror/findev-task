@@ -340,7 +340,7 @@ describe('RunController', () => {
 
     vi.advanceTimersByTime(1_000);
     const message = 'The generator crashed and cannot continue: unreachable';
-    expect(t.messages.at(-1)).toEqual({ type: 'error', runId: 1, phase: 'run', message });
+    expect(t.messages.at(-1)).toEqual({ type: 'error', runId: 1, phase: 'fatal', message });
     expect(t.totalVolume()).toBe(100);
 
     t.controller.handle({ type: 'apply', runId: 2, settings: DEFAULTS });
@@ -348,7 +348,7 @@ describe('RunController', () => {
 
     expect(t.created).toHaveLength(1);
     expect(t.generators[0].batchSizes.length).toBe(2);
-    expect(t.messages.at(-1)).toEqual({ type: 'error', runId: 2, phase: 'run', message });
+    expect(t.messages.at(-1)).toEqual({ type: 'error', runId: 2, phase: 'fatal', message });
   });
 
   it('[RUN-27] stops the previous run and reports the error when the generator rejects the settings', () => {
@@ -405,8 +405,8 @@ describe('RunController', () => {
     const message = 'The generator crashed and cannot continue: unreachable';
     expect(t.generators[0].batchSizes).toEqual([]);
     expect(t.messages.filter((m) => m.type === 'error')).toEqual([
-      { type: 'error', runId: 2, phase: 'run', message },
-      { type: 'error', runId: 2, phase: 'run', message },
+      { type: 'error', runId: 2, phase: 'fatal', message },
+      { type: 'error', runId: 2, phase: 'fatal', message },
     ]);
   });
 

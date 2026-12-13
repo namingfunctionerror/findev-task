@@ -64,7 +64,7 @@ export class RunController {
   /** Executes one command from the main thread. */
   handle(command: ProducerCommand): void {
     if (this.fatalError !== null) {
-      this.postError(command.runId, this.fatalError);
+      this.postError(command.runId, this.fatalError, 'fatal');
       return;
     }
     switch (command.type) {
@@ -193,12 +193,12 @@ export class RunController {
   private crash(runId: number, error: WebAssembly.RuntimeError): void {
     this.stop();
     this.fatalError = `The generator crashed and cannot continue: ${error.message}`;
-    this.postError(runId, this.fatalError);
+    this.postError(runId, this.fatalError, 'fatal');
     this.run = null;
   }
 
-  private postError(runId: number, message: string): void {
-    this.deps.post({ type: 'error', runId, phase: 'run', message });
+  private postError(runId: number, message: string, phase: 'run' | 'fatal' = 'run'): void {
+    this.deps.post({ type: 'error', runId, phase, message });
   }
 
   /** Posts a snapshot now, or once the throttle interval has passed. */

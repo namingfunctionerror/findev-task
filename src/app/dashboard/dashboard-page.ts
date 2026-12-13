@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
+import { ProducerErrorPhase } from '../core/producer/producer-protocol';
 import { ProducerService } from '../core/producer/producer-service';
 import { Button } from '../shared/button/button';
 import {
@@ -18,7 +19,7 @@ import { ProducerStatus } from './producer-status/producer-status';
   imports: [Button, Panel, ProducerStatus, Table],
   template: `
     <h1 class="visually-hidden">Dashboard</h1>
-    <app-panel heading="Market" [error]="alert()">
+    <app-panel heading="Market" [error]="error()" [warning]="warning()">
       <app-producer-status panelActions [status]="producer.status()" />
       <button
         appButton
@@ -52,16 +53,16 @@ export class DashboardPage {
     return state === 'starting' || state === 'error';
   });
 
-  /** The error line under the panel header: a stopped producer, or skipped batches. */
-  protected readonly alert = computed(() => {
+  /** The error line under the panel header: the producer stopped. */
+  protected readonly error = computed(() => {
     const status = this.producer.status();
-    if (status.state === 'error') {
-      const hint =
-        status.phase === 'init'
-          ? 'Reload the page to try again.'
-          : 'Apply settings to start a new run.';
-      return `${withPeriod(status.message)} ${hint}`;
-    }
+    if (status.state !== 'error') return null;
+    return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
+  });
+
+  /** The warning line: batches were skipped while the run goes on (ADR 0008). */
+  protected readonly warning = computed(() => {
+    if (this.producer.status().state === 'error') return null;
     const dropped = this.producer.droppedBatches();
     if (dropped === 0) return null;
     const what = dropped === 1 ? 'batch failed and was skipped' : 'batches failed and were skipped';
@@ -109,6 +110,13 @@ const MARKET_COLUMNS: readonly TableColumn<MetricsRow>[] = [
     cellClass: (row) => `value-${imbalanceTone(row.imbalance)}`,
   },
 ];
+
+/** What the user can do after each kind of producer error. */
+const ERROR_HINTS: Record<ProducerErrorPhase, string> = {
+  init: 'Reload the page to try again.',
+  run: 'Apply settings to start a new run.',
+  fatal: 'Reload the page to start a new run.',
+};
 
 function withPeriod(message: string): string {
   return /[.!?]$/.test(message) ? message : `${message}.`;
