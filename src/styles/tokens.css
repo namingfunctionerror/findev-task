@@ -54,11 +54,13 @@
   /* Sizes */
   --size-button-height: 30px;
   --size-input-height: 32px;
+  --size-input-width: 200px;
   --size-table-head-height: 32px;
   --size-table-row-height: 36px;
   --size-panel-header-height: 48px;
   --size-app-header-height: 52px;
   --size-content-max-width: 1100px;
+  --size-form-max-width: 480px;
   --size-status-dot: 6px;
   --size-icon: 10px;
 
