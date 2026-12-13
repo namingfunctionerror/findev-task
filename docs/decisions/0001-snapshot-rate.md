@@ -1,6 +1,6 @@
 # 0001. Snapshot rate from the Worker to Angular
 
-- Status: Accepted (performance check pending, see below)
+- Status: Accepted (performance verified 2026-12-13, see below)
 - Date: 2026-12-11
 
 ## Context
@@ -34,10 +34,19 @@ per instrument (at most 50, the maximum instrument count).
 - The snapshot after the last batch before a pause must still be sent, so the
   paused screen shows the final totals.
 
-## Pending verification
-Before the final submission, record one Chrome DevTools → Performance trace at
-the worst settings (50 instruments, 1,000 updates per batch, 50 ms interval):
-- no long tasks (> 50 ms) on the main thread;
-- no visible FPS drops while the table updates.
-If either fails, raise `SNAPSHOT_MIN_INTERVAL_MS` to 200–250 ms and update this
-ADR with the result.
+## Verification
+Plan: record one Chrome DevTools → Performance trace at the worst settings
+(50 instruments, 1,000 updates per batch, 50 ms interval) and check for long
+tasks (> 50 ms) on the main thread and visible FPS drops. If either fails,
+raise `SNAPSHOT_MIN_INTERVAL_MS` to 200–250 ms.
+
+2026-12-13, production build, MacBook Air M1 (16 GB), Chrome 158, foreground
+tab, no CPU throttling, 10.5 s trace at the worst settings:
+- **No long tasks** on the main thread. Its total work over the trace:
+  scripting 131 ms, rendering 130 ms, system 76 ms, about 3% of the time.
+- **No dropped frames:** the Frames track is green throughout; CLS 0.00.
+- The interval stays at 100 ms; nothing to change.
+
+The trace ran with the first batch timer of ADR 0006 (about 19 batches/s).
+Its replacement generates about 4% more batches, but the snapshot rate is
+capped by this ADR, so the main thread's work does not change.
