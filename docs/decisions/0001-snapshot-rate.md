@@ -47,6 +47,7 @@ tab, no CPU throttling, 10.5 s trace at the worst settings:
 - **No dropped frames:** the Frames track is green throughout; CLS 0.00.
 - The interval stays at 100 ms; nothing to change.
 
-The trace ran with the first batch timer of ADR 0006 (about 19 batches/s).
-Its replacement generates about 4% more batches, but the snapshot rate is
-capped by this ADR, so the main thread's work does not change.
+The Worker produced about 19 batches/s during the trace (ADR 0006,
+"Verification"), a little under the nominal 20. A faster batch timer would
+not change the main thread's work: this ADR caps the snapshot rate, and the
+main thread only receives snapshots.
