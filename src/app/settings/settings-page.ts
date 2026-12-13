@@ -92,8 +92,9 @@ export class SettingsPage {
   });
 
   /**
-   * Confirms Apply only while the producer reports no error: a failed Worker
-   * ignores Apply, and the Worker may answer the new run with an error.
+   * Confirms Apply only while the producer reports no error: Apply sends
+   * nothing while a reload-only error is shown, and the Worker may answer the
+   * new run with an error.
    */
   protected readonly confirmed = computed(
     () => this.justApplied() && this.producer.status().state !== 'error',

@@ -235,7 +235,7 @@ describe('SettingsPage', () => {
 
     await apply();
 
-    expect(note()).toBe('Apply starts a new run and clears current values.');
+    expect(note()).toBe('Apply is unavailable until the page is reloaded.');
   });
 
   it('[UI-49] drops the confirmation when the generator answers Apply with a fatal error', async () => {
@@ -245,7 +245,7 @@ describe('SettingsPage', () => {
     await apply();
     await emit({ type: 'error', runId: 2, phase: 'fatal', message: 'Wasm trap' });
 
-    expect(note()).toBe('Apply starts a new run and clears current values.');
+    expect(note()).toBe('Apply is unavailable until the page is reloaded.');
   });
 
   it('[UI-54] sends no Apply after a crash, keeping the reload alert and never confirming', async () => {
@@ -255,7 +255,7 @@ describe('SettingsPage', () => {
     await apply();
 
     expect(applied().length).toBe(1);
-    expect(note()).toBe('Apply starts a new run and clears current values.');
+    expect(note()).toBe('Apply is unavailable until the page is reloaded.');
     expect(root.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Wasm trap. Reload the page to start a new run.',
     );
@@ -269,6 +269,26 @@ describe('SettingsPage', () => {
 
     expect(applied().length).toBe(1);
     expect(root.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('[UI-56] drops the confirmation when a healthy run’s Apply is answered with a fatal error', async () => {
+    const { emit, apply, note } = await render();
+    await emit({ type: 'status', runId: 1, state: 'running' });
+
+    await apply();
+    expect(note()).toContain('Applied.');
+    await emit({ type: 'error', runId: 2, phase: 'fatal', message: 'Wasm trap' });
+
+    expect(note()).toBe('Apply is unavailable until the page is reloaded.');
+  });
+
+  it('[UI-57] still sends Apply after a run error, since a new run is the fix', async () => {
+    const { emit, apply, applied } = await render();
+    await emit({ type: 'error', runId: 1, phase: 'run', message: 'Rejected settings' });
+
+    await apply();
+
+    expect(applied().length).toBe(2);
   });
 
   it('[UI-52] drops the confirmation when the new run fails with a run error', async () => {

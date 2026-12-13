@@ -50,8 +50,13 @@ dashboard.
   Apply cannot help until a reload (ADR 0011); a `run` error is left to the
   dashboard, since Apply is the fix. While the producer reports any error,
   the note does not confirm Apply. While an `init` or `fatal` error is shown,
-  Apply sends nothing, so the alert stays and no new run flashes `Starting…`.
+  Apply sends nothing, so the alert stays and no new run flashes `Starting…`,
+  and the note reads "Apply is unavailable until the page is reloaded."
+  The page checks this rather than `ProducerService`, because only the page
+  knows which errors it shows as reload-only; the service still sends
+  Apply after a Worker-reported error (RUN-46).
+- A run error still lets Apply through, since a new run is the fix (UI-57).
 - A blocked Apply moves focus to the first invalid field (Signal Forms
   `onInvalid` + `focusBoundControl()`), so it is not silent for keyboard and
   screen-reader users.
-- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49, UI-52…UI-55.
+- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49, UI-52…UI-57.
