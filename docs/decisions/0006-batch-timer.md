@@ -26,7 +26,7 @@ time. At the fastest setting, 1,000 updates every 50 ms, the nominal rate is
    (chosen since 2026-12-13)
 
 ## Decision
-Option 4 (first Option 3; see "Verification"). The next batch is planned one
+Option 4. The next batch is planned one
 interval after the previous *planned* start, on the injected monotonic clock
 (`performance.now()` in the Worker). If that moment has already passed, the
 next batch runs at once and the plan restarts from now, so missed time is
@@ -52,4 +52,7 @@ tab, batches counted in the Worker over 60 s:
 - Option 3: 1,147 batches in 60.0 s = **19.12/s**, 4.4% below the nominal
   rate: about 2.3 ms of timer lateness per 50 ms period. Fails the 2% bar,
   so the timer moved to option 4 (RUN-47).
-- Option 4: _to be measured on the PR preview before merge._
+
+## Pending verification
+Measure option 4 the same way on the PR preview before merge and record the
+result above.

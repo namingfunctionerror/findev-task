@@ -461,6 +461,21 @@ describe('RunController', () => {
     expect(t.generators[0].batchSizes.length).toBe(2);
   });
 
+  it('[RUN-48] runs at most one batch at once after a timer that fired more than an interval late', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+
+    vi.advanceTimersByTime(499);
+    t.delayClock(750); // the batch planned for 500 starts at 1,250 on the controller's clock
+    vi.advanceTimersByTime(2);
+    expect(t.generators[0].batchSizes.length).toBe(2); // the late one and one right after it
+
+    vi.advanceTimersByTime(498); // the plan restarts from 1,250: the next one is due at 1,750
+    expect(t.generators[0].batchSizes.length).toBe(2);
+    vi.advanceTimersByTime(1);
+    expect(t.generators[0].batchSizes.length).toBe(3);
+  });
+
   it('[RUN-26] ignores pause and resume that name a previous runId', () => {
     const t = setup();
     t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
