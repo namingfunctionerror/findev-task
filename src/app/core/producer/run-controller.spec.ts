@@ -421,7 +421,7 @@ describe('RunController', () => {
     ]);
   });
 
-  it('[RUN-24] subtracts the time a batch took from the wait before the next one', () => {
+  it('[RUN-24] absorbs the time a batch took into the wait before the next one', () => {
     const t = setup();
     t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
     t.generators[0].costsMs = [30, 30];
