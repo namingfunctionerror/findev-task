@@ -16,7 +16,29 @@ import { ProducerStatus } from './producer-status/producer-status';
 @Component({
   selector: 'app-dashboard-page',
   imports: [Button, Panel, ProducerStatus, Table],
-  templateUrl: './dashboard-page.html',
+  template: `
+    <h1 class="visually-hidden">Dashboard</h1>
+    <app-panel heading="Market" [error]="alert()">
+      <app-producer-status panelActions [status]="producer.status()" />
+      <button
+        appButton
+        panelActions
+        type="button"
+        [variant]="paused() ? 'primary' : 'secondary'"
+        [disabled]="controlDisabled()"
+        (click)="toggle()"
+      >
+        {{ paused() ? 'Resume' : 'Pause' }}
+      </button>
+      <app-table
+        [columns]="columns"
+        [rows]="producer.rows()"
+        [trackBy]="bySymbol"
+        [emptyMessage]="placeholder()"
+        caption="Market data"
+      />
+    </app-panel>
+  `,
 })
 export class DashboardPage {
   protected readonly producer = inject(ProducerService);
