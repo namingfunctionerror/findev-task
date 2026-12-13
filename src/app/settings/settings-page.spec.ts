@@ -234,4 +234,13 @@ describe('SettingsPage', () => {
 
     expect(note()).toBe('Apply starts a new run and clears current values.');
   });
+
+  it('[UI-52] drops the confirmation when the new run fails with a run error', async () => {
+    const { emit, apply, note } = await render();
+
+    await apply();
+    await emit({ type: 'error', runId: 2, phase: 'run', message: 'Rejected settings' });
+
+    expect(note()).toBe('Apply starts a new run and clears current values.');
+  });
 });

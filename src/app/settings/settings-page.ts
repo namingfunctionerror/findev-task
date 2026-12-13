@@ -1,11 +1,10 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { form, FormRoot } from '@angular/forms/signals';
-import { ERROR_HINTS } from '../core/producer/error-message';
 import { ProducerService } from '../core/producer/producer-service';
 import { RouterLink } from '@angular/router';
 import { Button } from '../shared/button/button';
-import { withPeriod } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
+import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { NumberField } from '../shared/number-field/number-field';
 import {
   rangeError,
@@ -88,12 +87,14 @@ export class SettingsPage {
   protected readonly alert = computed(() => {
     const status = this.producer.status();
     if (status.state !== 'error' || status.phase === 'run') return null;
-    return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
+    return producerErrorAlert(status.message, status.phase);
   });
 
   /**
-   * Confirms Apply only while no error says the run cannot start: a failed
-   * Worker ignores Apply, and a trapped generator answers it with an error.
+   * Confirms Apply only while the producer reports no error: a failed Worker
+   * ignores Apply, and the Worker may answer the new run with an error.
    */
-  protected readonly confirmed = computed(() => this.justApplied() && this.alert() === null);
+  protected readonly confirmed = computed(
+    () => this.justApplied() && this.producer.status().state !== 'error',
+  );
 }

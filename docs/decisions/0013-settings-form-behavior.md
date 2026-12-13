@@ -48,6 +48,6 @@ dashboard.
   per field, with the range in it.
 - The settings page also shows an `init` or `fatal` producer error, because
   Apply cannot help until a reload (ADR 0011); a `run` error is left to the
-  dashboard, since Apply is the fix. While such an error is shown, the note
-  does not confirm Apply.
-- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49.
+  dashboard, since Apply is the fix. While the producer reports any error,
+  the note does not confirm Apply.
+- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49, UI-52.

@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
-import { ERROR_HINTS } from '../core/producer/error-message';
 import { ProducerService } from '../core/producer/producer-service';
 import { Button } from '../shared/button/button';
 import {
@@ -8,9 +7,9 @@ import {
   formatPrice,
   formatVolume,
   imbalanceTone,
-  withPeriod,
 } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
+import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { Table, TableColumn } from '../shared/table/table';
 import { ProducerStatus } from './producer-status/producer-status';
 
@@ -58,7 +57,7 @@ export class DashboardPage {
   protected readonly error = computed(() => {
     const status = this.producer.status();
     if (status.state !== 'error') return null;
-    return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
+    return producerErrorAlert(status.message, status.phase);
   });
 
   /** The warning line: batches were skipped while the run goes on (ADR 0008). */
