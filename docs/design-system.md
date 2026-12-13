@@ -94,7 +94,7 @@ means an Angular component, built together with the screens that use it.
 
 | Component | Kind | Status |
 |---|---|---|
-| Table | CSS `.table` on native `<table>` | In `base.css` |
+| Table | Component `<app-table>` over native `<table class="table">` (ADR 0012) | `shared/table/`; styles in `base.css` |
 | Input | CSS `.input` on native `<input>` | In `base.css` |
 | Signed value | CSS `.value-*` | In `base.css` |
 | Button | Component, `button[appButton]` | Planned |
@@ -136,8 +136,23 @@ Label, input and one message line, in a column with a 6 px gap.
   place. Linked with `aria-describedby`; the input gets `aria-invalid`.
 
 ### Table
-`.table` on a native `<table>`. Header cells are `<th scope="col">`, the
-instrument cell is `<th scope="row">`.
+Every table uses `<app-table>` (`src/app/shared/table/`), which renders a
+native `<table class="table">`. Header cells are `<th scope="col">`; a column
+with `rowHeader` (the instrument) renders `<th scope="row">`.
+
+```html
+<app-table [columns]="columns" [rows]="rows()" [trackBy]="byId" emptyMessage="No data." />
+```
+
+- `columns: TableColumn<T>[]`: `id`, `header`, `value(row)` (display text),
+  optional `align: 'end'` (adds `.table__num` to header and cells),
+  `rowHeader`, and `cellClass(row)` for per-cell classes such as `value-*`.
+- `rows`, `trackBy` (stable row identity), `emptyMessage` (one full-width
+  muted row while `rows` is empty), optional `caption` (visually hidden).
+- Custom cells: `<ng-template appTableCell="columnId" [appTableCellRows]="rows()" let-row>`
+  as content replaces `value` for that column; `appTableCellRows` only types `row`.
+- No sorting, paging or selection; add them to the component when a table
+  needs them.
 
 - Head row 32 px, 11 px `--color-text-secondary`, weight 400.
 - Body rows 36 px, 13 px, 1 px `--color-border-subtle` divider (none after the
