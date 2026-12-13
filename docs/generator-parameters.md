@@ -5,7 +5,7 @@ whether a reason for the exact number is written down. Code identifiers are
 Rust constants in `generator/src/market.rs` unless noted otherwise.
 
 **Source** column:
-- **Spec**: given in `task-description.md`.
+- **Spec**: given in `docs/requirements.md`.
 - **Ours**: our decision (ADR 0004 unless noted).
 - **Ours (from spec)**: the spec sets the rule, we picked the concrete value.
 

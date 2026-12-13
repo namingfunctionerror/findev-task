@@ -7,7 +7,7 @@
 `ProducerService` is a root singleton that creates the single Worker and, right
 after that, sends `apply` with the default settings (ADR 0008). Something has to
 create the service. The spec says the application starts with the defaults and
-that navigation must preserve the run (task-description.md §2). A person may open
+that navigation must preserve the run (docs/requirements.md §2). A person may open
 any page first, for example `/settings` from a direct link.
 
 ## Options

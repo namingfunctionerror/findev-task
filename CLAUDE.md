@@ -85,7 +85,7 @@ Do not change these without the user's explicit approval.
 ## Git and delivery
 - Feature branches + PRs. Never commit directly to `main`.
 - Never push or open a PR without the user's explicit "yes".
-- Before changing code, read `task-description.md`. If a change conflicts with
+- Before changing code, read `docs/requirements.md`. If a change conflicts with
   it or with these rules, ask instead of silently "fixing" it.
 - `generator/pkg/` (wasm-pack output: `.wasm`, JS glue, `.d.ts`) is generated.
   Never edit or commit it; CI builds it.
@@ -109,7 +109,7 @@ it. Do not build new work on top of a failing suite.
 Bug fixes follow the same loop: first a failing test that reproduces the bug.
 
 ### 3. Tests come from the spec
-Every requirement in `task-description.md` §4 gets at least one test, and the
+Every requirement in `docs/requirements.md` §4 gets at least one test, and the
 worked example (10 @ $100, 30 @ $102) is a test verbatim. Name tests by behavior
 ("drops snapshots from a previous runId"), not by method name.
 

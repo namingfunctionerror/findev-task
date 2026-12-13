@@ -2,8 +2,8 @@
 
 An Angular application with a live market dashboard and a settings page for
 the data producer. Simulated market updates come from a Rust library compiled
-to WebAssembly, which runs inside a Web Worker. The task is described in
-[task-description.md](task-description.md).
+to WebAssembly, which runs inside a Web Worker. The requirements are in
+[docs/requirements.md](docs/requirements.md).
 
 - **Live demo:** https://findev-task.pages.dev
 - **Repository:** https://github.com/namingfunctionerror/findev-task
@@ -181,7 +181,8 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 ## Testing
 
 - **Red/green TDD.** Every behavior change starts with a failing test.
-  Every implemented requirement in §4 of the spec has tests, and the worked
+  Every implemented requirement in §4 of the
+  [requirements](docs/requirements.md) has tests, and the worked
   example (10 @ $100, 30 @ $102) is a test verbatim (MET-01).
 - **Stable test ids** at the start of each test name, so tests can be
   referenced from ADRs and reviews:

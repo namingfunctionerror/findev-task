@@ -1,6 +1,6 @@
 # Prettier also skips everything in .gitignore (build output, node_modules, local files).
 
-# Markdown is written by hand; task-description.md must never change.
+# Markdown is written by hand.
 *.md
 
 # Lockfile and the Rust crate (formatted by cargo fmt; pkg/ and target/ are generated).

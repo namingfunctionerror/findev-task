@@ -42,7 +42,7 @@ the whole screen down.
 - **Contract with the main thread:** the Worker reports errors only in answer
   to a command, because every message needs a `runId` and only the main thread
   assigns them. `ProducerService` therefore sends `apply` with the default
-  settings right after creating the Worker (task-description.md §2: the app
+  settings right after creating the Worker (docs/requirements.md §2: the app
   starts with the defaults), without waiting for a status; an init failure
   then arrives as the answer to that first command.
 

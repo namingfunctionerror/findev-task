@@ -5,7 +5,7 @@ import { PRODUCER_WORKER_FACTORY } from '../core/producer/producer-service';
 import { FakeWorker } from '../core/producer/testing/fake-producer-worker';
 import { DashboardPage } from './dashboard-page';
 
-/** The worked example of task-description.md §1 after both trades. */
+/** The worked example of docs/requirements.md §1 after both trades. */
 const WORKED: MetricsRow = {
   symbol: 'ALFA',
   lastPriceCents: 10200,
