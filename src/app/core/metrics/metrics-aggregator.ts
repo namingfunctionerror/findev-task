@@ -33,11 +33,14 @@ export interface MetricsRow {
   bidQty: number;
   /** Latest quantity on the ask side. */
   askQty: number;
+  /** Quantity of the latest trade, or `null` before the first one. */
+  lastTradeQty: number | null;
 }
 
 /** Running state of one instrument; O(1) memory, no event history. */
 interface InstrumentState {
   lastPriceCents: number | null;
+  lastTradeQty: number | null;
   bidCents: number | null;
   askCents: number | null;
   bidQty: number;
@@ -59,6 +62,7 @@ export class MetricsAggregator {
   constructor(private readonly symbols: readonly string[]) {
     this.state = symbols.map(() => ({
       lastPriceCents: null,
+      lastTradeQty: null,
       bidCents: null,
       askCents: null,
       bidQty: 0,
@@ -80,6 +84,7 @@ export class MetricsAggregator {
       const price = updates[base + PRICE_CENTS];
       const qty = updates[base + TRADE_QTY];
       s.lastPriceCents = price;
+      s.lastTradeQty = qty;
       s.volume += qty;
       s.notionalCents += price * qty;
       s.bidCents = updates[base + BID_CENTS];
@@ -122,6 +127,7 @@ export class MetricsAggregator {
         askCents: s.askCents,
         bidQty: s.bidQty,
         askQty: s.askQty,
+        lastTradeQty: s.lastTradeQty,
       };
     });
   }

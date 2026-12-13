@@ -8,8 +8,8 @@ export interface TickerPoint {
   vwapCents: number | null;
 }
 
-/** Points kept per instrument; older ones are dropped. */
-export const HISTORY_LIMIT = 1_000;
+/** Time window kept per instrument, in seconds; older points are dropped. */
+export const HISTORY_WINDOW_S = 7 * 60;
 
 /**
  * Experimental: keeps a bounded, in-memory history of last price and VWAP
@@ -47,7 +47,9 @@ export class TickerHistory {
           this.history.set(row.symbol, points);
         }
         points.push({ time, lastPriceCents: row.lastPriceCents, vwapCents: row.vwapCents });
-        if (points.length > HISTORY_LIMIT) points.splice(0, points.length - HISTORY_LIMIT);
+        const cutoff = time - HISTORY_WINDOW_S;
+        const stale = points.findIndex((p) => p.time >= cutoff);
+        if (stale > 0) points.splice(0, stale);
       }
       this.version.update((v) => v + 1);
     });

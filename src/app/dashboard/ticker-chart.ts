@@ -50,7 +50,7 @@ function series(
   template: `
     <div class="legend">
       <span class="legend__item legend__item--price">Last price</span>
-      <span class="legend__item legend__item--vwap">VWAP</span>
+      <span class="legend__item legend__item--vwap">VWAP (since run start)</span>
     </div>
     <div #host class="chart" role="img" [attr.aria-label]="'Price chart of ' + symbol()"></div>
   `,
@@ -95,7 +95,6 @@ export class TickerChart {
   private chart: IChartApi | null = null;
   private price: ISeriesApi<'Line'> | null = null;
   private vwap: ISeriesApi<'Line'> | null = null;
-  private shownSymbol: string | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -155,9 +154,7 @@ export class TickerChart {
     const points = this.history.points(symbol);
     this.price.setData(series(points, (p) => p.lastPriceCents));
     this.vwap.setData(series(points, (p) => p.vwapCents));
-    if (symbol !== this.shownSymbol) {
-      this.shownSymbol = symbol;
-      this.chart.timeScale().fitContent();
-    }
+    // Always show the whole kept window, so the newest point stays in view.
+    this.chart.timeScale().fitContent();
   }
 }

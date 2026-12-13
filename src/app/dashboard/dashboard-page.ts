@@ -46,7 +46,7 @@ import { TickerHistory } from './ticker-history';
     </app-panel>
     @if (history.selected(); as symbol) {
       <div class="detail">
-        <app-panel [heading]="symbol + ' · chart · last 7 minutes'">
+        <app-panel [heading]="symbol + ' · Chart - last 7 minutes'">
           <button
             appButton
             panelActions

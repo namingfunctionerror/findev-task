@@ -55,3 +55,17 @@
     <dd>{{ row().volume | volume }}</dd>
   </div>
 </dl>
+
+<div class="trade">
+  <span class="trade__label">Last trade</span>
+  @if (row().lastTradeQty; as qty) {
+    <span>{{ qty | volume }}</span>
+    @if (blockTrade()) {
+      <span class="trade__badge trade__badge--block">Block trade</span>
+    } @else {
+      <span class="trade__badge">Regular trade</span>
+    }
+  } @else {
+    <span class="value-unavailable">—</span>
+  }
+</div>

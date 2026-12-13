@@ -1,6 +1,14 @@
 import { Component, computed, input } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
-import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting/formatting';
+import {
+  imbalanceTone,
+  ImbalancePipe,
+  PricePipe,
+  VolumePipe,
+} from '../shared/formatting/formatting';
+
+/** Mirrors MAX_TRADE_QUANTITY in generator/src/market.rs. */
+const MAX_REGULAR_TRADE_QUANTITY = 100;
 
 /**
  * Experimental: top of the book (best bid and ask) of one instrument, with
@@ -30,4 +38,14 @@ export class OrderBook {
     return imbalance === null ? 50 : ((imbalance + 1) / 2) * 100;
   });
   protected readonly tone = computed(() => imbalanceTone(this.row().imbalance));
+  /**
+   * Whether the latest trade is a block trade. The generator does not flag
+   * blocks, so this infers it from the size: a regular trade is at most
+   * MAX_TRADE_QUANTITY (100, generator/src/market.rs), a block is 10× that
+   * range. Blocks of 100 or less look regular and are missed.
+   */
+  protected readonly blockTrade = computed(() => {
+    const qty = this.row().lastTradeQty;
+    return qty === null ? null : qty > MAX_REGULAR_TRADE_QUANTITY;
+  });
 }
