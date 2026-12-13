@@ -1,10 +1,12 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { form, FormRoot } from '@angular/forms/signals';
+import { ERROR_HINTS } from '../core/producer/error-message';
 import { ProducerService } from '../core/producer/producer-service';
+import { RouterLink } from '@angular/router';
 import { Button } from '../shared/button/button';
 import { withPeriod } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
-import { NumberField } from './number-field/number-field';
+import { NumberField } from '../shared/number-field/number-field';
 import {
   rangeError,
   rangeHint,
@@ -22,7 +24,7 @@ import {
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [Button, FormRoot, NumberField, Panel],
+  imports: [Button, FormRoot, NumberField, Panel, RouterLink],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.css',
 })
@@ -50,10 +52,13 @@ export class SettingsPage {
   /** True right after a successful Apply; any edit of the draft resets it. */
   protected readonly justApplied = linkedSignal({ source: this.draft, computation: () => false });
 
-  /** A failed Worker ignores Apply (ADR 0011), so the page says so. */
+  /**
+   * A failed Worker or a trapped generator ignores Apply until a reload
+   * (ADR 0011), so the page says so. A run error is not shown: Apply fixes it.
+   */
   protected readonly alert = computed(() => {
     const status = this.producer.status();
-    if (status.state !== 'error' || status.phase !== 'init') return null;
-    return `${withPeriod(status.message)} Reload the page to try again.`;
+    if (status.state !== 'error' || status.phase === 'run') return null;
+    return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
   });
 }

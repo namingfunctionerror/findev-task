@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ProducerMessage, ProducerSettings } from '../core/producer/producer-protocol';
 import { PRODUCER_WORKER_FACTORY, ProducerService } from '../core/producer/producer-service';
 import { FakeWorker } from '../core/producer/testing/fake-producer-worker';
@@ -9,7 +10,7 @@ const LABELS = ['Instrument count', 'Updates per batch', 'Batch interval, ms'];
 async function render(before?: (producer: ProducerService) => void) {
   const worker = new FakeWorker();
   TestBed.configureTestingModule({
-    providers: [{ provide: PRODUCER_WORKER_FACTORY, useValue: () => worker }],
+    providers: [provideRouter([]), { provide: PRODUCER_WORKER_FACTORY, useValue: () => worker }],
   });
   const producer = TestBed.inject(ProducerService);
   before?.(producer);
@@ -153,7 +154,7 @@ describe('SettingsPage', () => {
     expect(applied().length).toBe(1);
   });
 
-  it('[UI-32] keeps Apply enabled as the primary submit button, with a note on what it does', async () => {
+  it('[UI-42] keeps Apply enabled as the primary submit button, with a note on what it does', async () => {
     const { root, type, note } = await render();
     await type(0, '0');
 
@@ -164,25 +165,28 @@ describe('SettingsPage', () => {
     expect(note()).toBe('Apply starts a new run and clears current values.');
   });
 
-  it('[UI-33] confirms a successful Apply in a polite live region until the next edit', async () => {
+  it('[UI-43] confirms a successful Apply in a polite live region until the next edit', async () => {
     const { root, type, apply, note } = await render();
 
     await apply();
-    expect(note()).toBe('Applied. A new run has started.');
+    expect(note()).toBe('Applied. A new run has started. Go to the dashboard');
     expect(root.querySelector('.settings__note')?.getAttribute('aria-live')).toBe('polite');
+    const link = root.querySelector<HTMLAnchorElement>('.settings__note a');
+    expect(link?.textContent?.trim()).toBe('Go to the dashboard');
+    expect(link?.getAttribute('href')).toBe('/');
 
     await type(0, '7');
     expect(note()).toBe('Apply starts a new run and clears current values.');
   });
 
-  it('[UI-34] has a level-one page heading and a panel titled Producer settings', async () => {
+  it('[UI-44] has a level-one page heading and a panel titled Producer settings', async () => {
     const { root } = await render();
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Settings');
     expect(root.querySelector('.panel__heading')?.textContent?.trim()).toBe('Producer settings');
   });
 
-  it('[UI-35] shows a failed producer with a hint to reload, since Apply cannot help', async () => {
+  it('[UI-45] shows a failed producer with a hint to reload, since Apply cannot help', async () => {
     const { worker, fixture, root } = await render();
 
     worker.fail('Script error');
@@ -191,5 +195,23 @@ describe('SettingsPage', () => {
     expect(root.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'The producer Worker failed to start or crashed: Script error. Reload the page to try again.',
     );
+  });
+
+  it('[UI-46] shows a crashed generator with a hint to reload, since Apply cannot help', async () => {
+    const { emit, root } = await render();
+
+    await emit({ type: 'error', runId: 1, phase: 'fatal', message: 'Wasm trap' });
+
+    expect(root.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Wasm trap. Reload the page to start a new run.',
+    );
+  });
+
+  it('[UI-47] does not show a run error, since Apply starts a new run', async () => {
+    const { emit, root } = await render();
+
+    await emit({ type: 'error', runId: 1, phase: 'run', message: 'Rejected settings' });
+
+    expect(root.querySelector('[role="alert"]')).toBeNull();
   });
 });

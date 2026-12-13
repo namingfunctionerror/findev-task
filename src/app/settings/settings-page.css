@@ -22,3 +22,7 @@
   font-size: var(--font-size-11);
   color: var(--color-text-secondary);
 }
+
+.settings__note a {
+  color: var(--color-text);
+}

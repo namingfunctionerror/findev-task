@@ -42,7 +42,7 @@ async function render() {
 }
 
 describe('NumberField', () => {
-  it('[UI-27] links the label and the hint to a native number input', async () => {
+  it('[UI-37] links the label and the hint to a native number input', async () => {
     const { el, input, message } = await render();
     const label = el.querySelector('label') as HTMLLabelElement;
 
@@ -56,7 +56,7 @@ describe('NumberField', () => {
     expect(message().textContent?.trim()).toBe('Integer, 50–2,000');
   });
 
-  it('[UI-28] writes what is typed into the draft model', async () => {
+  it('[UI-38] writes what is typed into the draft model', async () => {
     const { fixture, input, type } = await render();
 
     expect(input.value).toBe('500');
@@ -65,7 +65,7 @@ describe('NumberField', () => {
     expect(fixture.componentInstance.model()).toEqual({ interval: 750 });
   });
 
-  it('[UI-29] shows the error in place of the hint once an invalid field is left', async () => {
+  it('[UI-39] shows the error in place of the hint once an invalid field is left', async () => {
     const { input, message, type, blur } = await render();
 
     await type('20');
@@ -78,7 +78,7 @@ describe('NumberField', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('[UI-30] goes back to the hint when a touched field becomes valid', async () => {
+  it('[UI-40] goes back to the hint when a touched field becomes valid', async () => {
     const { input, message, type, blur } = await render();
 
     await type('20');
@@ -90,7 +90,7 @@ describe('NumberField', () => {
     expect(input.getAttribute('aria-invalid')).not.toBe('true');
   });
 
-  it('[UI-31] gives every field its own input id', async () => {
+  it('[UI-41] gives every field its own input id', async () => {
     const first = await render();
     const second = await render();
 

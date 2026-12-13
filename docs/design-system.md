@@ -101,7 +101,7 @@ means an Angular component, built together with the screens that use it.
 | Signed value | CSS `.value-*` | In `base.css` |
 | Button | Component, `button[appButton]` | `shared/button/` |
 | Panel | Component | `shared/panel/` |
-| Form field | Component `app-number-field` | `settings/number-field/` |
+| Form field | Component `app-number-field` | `shared/number-field/` |
 | Producer status | Component | `dashboard/producer-status/` |
 | App header + nav link | Part of the app shell | `app.ts` |
 | Inline alert | Part of the panel | `shared/panel/` |
@@ -130,9 +130,8 @@ keyboard work without extra code.
 | Disabled | `--color-border-subtle` border, `--color-text-muted` text |
 
 ### Form field
-`app-number-field` in `settings/number-field/`: label, number input and one
-message line, in a column with a 6 px gap. It lives in the settings folder
-because only that page uses it.
+`app-number-field` in `shared/number-field/`: label, number input and one
+message line, in a column with a 6 px gap.
 
 - Label: 12 px, `--color-text`, linked with `for`/`id`.
 - Message: 11 px. Shows the hint (`--color-text-secondary`, e.g.

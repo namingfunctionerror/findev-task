@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
-import { ProducerErrorPhase } from '../core/producer/producer-protocol';
+import { ERROR_HINTS } from '../core/producer/error-message';
 import { ProducerService } from '../core/producer/producer-service';
 import { Button } from '../shared/button/button';
 import {
@@ -116,10 +116,3 @@ const MARKET_COLUMNS: readonly TableColumn<MetricsRow>[] = [
     cellClass: (row) => `value-${imbalanceTone(row.imbalance)}`,
   },
 ];
-
-/** What the user can do after each kind of producer error. */
-const ERROR_HINTS: Record<ProducerErrorPhase, string> = {
-  init: 'Reload the page to try again.',
-  run: 'Apply settings to start a new run.',
-  fatal: 'Reload the page to start a new run.',
-};
