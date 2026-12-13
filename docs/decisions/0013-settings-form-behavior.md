@@ -50,4 +50,7 @@ dashboard.
   Apply cannot help until a reload (ADR 0011); a `run` error is left to the
   dashboard, since Apply is the fix. While the producer reports any error,
   the note does not confirm Apply.
-- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49, UI-52.
+- A blocked Apply moves focus to the first invalid field (Signal Forms
+  `onInvalid` + `focusBoundControl()`), so it is not silent for keyboard and
+  screen-reader users.
+- Tests: SET-07…SET-13, UI-39, UI-40, UI-42, UI-43, UI-45…UI-49, UI-52, UI-53.

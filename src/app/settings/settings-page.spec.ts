@@ -154,6 +154,19 @@ describe('SettingsPage', () => {
     expect(applied().length).toBe(1);
   });
 
+  it('[UI-53] moves focus to the first invalid field when Apply is blocked', async () => {
+    const { inputs, type, apply } = await render();
+
+    await type(2, '20');
+    await type(0, '0');
+    await apply();
+    expect(document.activeElement).toBe(inputs()[0]);
+
+    await type(0, '5');
+    await apply();
+    expect(document.activeElement).toBe(inputs()[2]);
+  });
+
   it('[UI-42] keeps Apply enabled as the primary submit button, with a note on what it does', async () => {
     const { root, type, note } = await render();
     await type(0, '0');

@@ -17,8 +17,8 @@ import {
 /**
  * Producer settings form. The form edits a draft that starts from the current
  * run's settings each time the page opens; only Apply turns it into a new run
- * (ADR 0013). Apply stays enabled: an invalid draft blocks it and shows every
- * field's error.
+ * (ADR 0013). Apply stays enabled: an invalid draft blocks it, shows every
+ * field's error and moves focus to the first invalid field.
  */
 @Component({
   selector: 'app-settings-page',
@@ -72,6 +72,8 @@ export class SettingsPage {
         }
         return undefined;
       },
+      // Moves focus to the first error, so a blocked Apply is not silent for keyboard and screen-reader users.
+      onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
     },
   });
 
