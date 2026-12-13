@@ -8,12 +8,6 @@ to WebAssembly, which runs inside a Web Worker. The task is described in
 - **Live demo:** https://findev-task.pages.dev
 - **Repository:** https://github.com/namingfunctionerror/findev-task
 
-> [!NOTE]
-> **Status: work in progress.** The generator, the Worker (run controller and
-> metrics), `ProducerService`, CI/CD and the design tokens are done and tested.
-> The dashboard table, the Pause/Resume control and the settings form are
-> being built; until they land, both pages are placeholders.
-
 ## Contents
 
 - [Running locally](#running-locally)
@@ -105,6 +99,11 @@ cargo test
    producer status as signals. Navigation never creates, restarts or
    terminates the Worker.
 4. **Pages** read the signals and only format values (`—` for unavailable).
+   The dashboard ([src/app/dashboard](src/app/dashboard)) shows the market
+   table, the producer status and Pause/Resume. The settings page
+   ([src/app/settings](src/app/settings)) edits a page-local draft with
+   Signal Forms; only Apply sends it to `ProducerService.apply()`, which starts
+   a new run.
 
 Every message carries a `runId` ([producer-protocol.ts](src/app/core/producer/producer-protocol.ts)).
 Apply increments it, and the main thread drops any message from an older run,
@@ -129,6 +128,7 @@ consequences) in [docs/decisions/](docs/decisions/).
 | [0010](docs/decisions/0010-producer-status-source.md) | Running/paused status changes only when the Worker confirms it; no optimistic UI state. |
 | [0011](docs/decisions/0011-worker-failure.md) | A Worker that fires its `error` event is terminated, not recreated; the UI shows a fatal error until reload. |
 | [0012](docs/decisions/0012-styling-approach.md) | Own CSS: design tokens as custom properties plus scoped component styles, no UI library or utility classes. |
+| [0013](docs/decisions/0013-settings-form-behavior.md) | Settings form: a page-local draft, errors on blur or Apply with Apply always enabled, an in-place confirmation with a link to the dashboard. |
 
 The tokens and components are catalogued in
 [docs/design-system.md](docs/design-system.md); every generator constant and
@@ -165,6 +165,13 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 - **Dropped batches.** A batch that the generator or the aggregator rejects is
   dropped as a whole; its trades are not counted, and the snapshot reports the
   number of dropped batches so the UI can warn about it.
+- **Before the first snapshot.** The instrument symbols come from the
+  generator, so until the Worker's first snapshot of a run (sent right after
+  Apply, with `—` and volume 0 per instrument) the table shows one
+  "Waiting for data…" row instead (ADR 0012, "Empty table").
+- **Settings draft.** Unapplied edits live only on the settings page and are
+  dropped when the user leaves it; the form always opens with the running
+  settings. Settings do not survive a reload, as the spec allows.
 - **"Each push redeploys."** Every push to a PR branch redeploys that branch's
   preview; every push to `main` (a merge) redeploys production.
 
@@ -172,9 +179,7 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 
 - **Red/green TDD.** Every behavior change starts with a failing test.
   Every implemented requirement in §4 of the spec has tests, and the worked
-  example (10 @ $100, 30 @ $102) is a test verbatim (MET-01). Settings
-  validation (`SET`) and the page UI (`UI`) get their tests with the form and
-  the dashboard.
+  example (10 @ $100, 30 @ $102) is a test verbatim (MET-01).
 - **Stable test ids** at the start of each test name, so tests can be
   referenced from ADRs and reviews:
 
@@ -184,8 +189,11 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
   | `MET` | Metrics aggregator: worked example, zero denominators, isolation between instruments | `bun run test` |
   | `RUN` | Run controller, Worker host, Wasm loading, `ProducerService`: pause/resume, Apply reset, stale `runId` rejection, errors | `bun run test` |
   | `APP` | App shell and routing: start at bootstrap, one Worker across navigation | `bun run test` |
-  | `SET` | Settings validation and Apply (in progress) | `bun run test` |
-  | `UI` | Shared components, formatting and page UI (in progress) | `bun run test` |
+  | `SET` | Settings validation, draft vs Apply, reset on Apply | `bun run test` |
+  | `UI` | Shared components, formatting, dashboard and settings page UI | `bun run test` |
+
+  An id is never reused. GEN-19 and RUN-19 were retired when the behavior
+  they tested changed (the price model in ADR 0004; RUN-27 replaced RUN-19).
 
 - **Deterministic and fast.** Fixed seeds, fake timers and clocks, a fake
   Worker. No real-time waits and no network. Three tests load the compiled
