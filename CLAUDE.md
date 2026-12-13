@@ -26,10 +26,11 @@ The import above is a vendored copy of Angular's official AI best practices
 ## Project structure (src/app)
 - Folders by purpose, not by file type: `core/` is logic without UI
   (producer, metrics), each page has its own folder (`dashboard/`,
-  `settings/`), and `shared/` holds only what at least two pages use.
-  No `components/`, `pipes/` or `services/` folders.
-- Anything only one page uses lives in that page's folder; it moves to
-  `shared/` when a second page needs it.
+  `settings/`), and `shared/` holds what at least two pages use, or a
+  design-system component (button, panel, table, formatting; see
+  `docs/design-system.md`). No `components/`, `pipes/` or `services/` folders.
+- Anything else that only one page uses lives in that page's folder; it moves
+  to `shared/` when a second page needs it.
 - One unit per folder once it has more than two files, or when it lives in
   `shared/`: `shared/panel/` holds `panel.ts`, `panel.css`, `panel.spec.ts`.
 - A spec sits next to its file with the same name: `panel.ts` → `panel.spec.ts`.
