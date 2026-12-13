@@ -4,7 +4,8 @@ let nextId = 0;
 
 /**
  * Bordered section with a header (heading + actions), an optional error line
- * (`role="alert"`), an optional warning line (polite `role="status"`) and a body. Content marked `panelActions` goes to the right of the header.
+ * (`role="alert"`), an optional warning line (polite `role="status"`) and a
+ * body. Content marked `panelActions` goes to the right of the header.
  */
 @Component({
   selector: 'app-panel',

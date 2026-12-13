@@ -80,3 +80,12 @@ single use; the user changed that decision on 2026-12-13.
 - Cell text comes from functions, so per-cell classes (tones, unavailable
   `—`) go through `cellClass` instead of template bindings.
 - One more shared component to maintain and test (UI-27…UI-33).
+
+### Empty table
+§1 asks for unavailable values and zero volume before any data. The Worker
+posts a snapshot with every instrument at `—` and volume 0 right after each
+Apply (RUN-01, UI-17), so that state is shown per instrument. Before that
+first snapshot (Wasm still loading, or just after Apply cleared the rows),
+the instrument symbols are not known on the main thread, because they come
+from the generator. The table then shows one full-width row ("Waiting for
+data…", or "No data." after an error) instead of guessing rows (UI-24).

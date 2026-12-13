@@ -70,7 +70,12 @@ export class DashboardPage {
     return last === null ? `${dropped} ${what}.` : `${dropped} ${what}. Last error: ${last}`;
   });
 
-  /** Text of the single row shown while there are no instrument rows. */
+  /**
+   * Text of the single row shown while there are no instrument rows. The
+   * symbols come from the Wasm generator, so until the Worker's first snapshot
+   * of a run (posted right after Apply, with `—` and volume 0 per instrument)
+   * there are no rows to fill with `—`; see ADR 0012, "Empty table".
+   */
   protected readonly placeholder = computed(() =>
     this.producer.status().state === 'error' ? 'No data.' : 'Waiting for data…',
   );
