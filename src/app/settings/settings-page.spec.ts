@@ -238,13 +238,14 @@ describe('SettingsPage', () => {
     expect(note()).toBe('Apply is unavailable until the page is reloaded.');
   });
 
-  it('[UI-49] drops the confirmation when the generator answers Apply with a fatal error', async () => {
-    const { emit, apply, note } = await render();
+  it('[UI-49] ignores a stale-run error after a crash blocked Apply', async () => {
+    const { emit, apply, applied, note } = await render();
     await emit({ type: 'error', runId: 1, phase: 'fatal', message: 'Wasm trap' });
 
     await apply();
     await emit({ type: 'error', runId: 2, phase: 'fatal', message: 'Wasm trap' });
 
+    expect(applied().length).toBe(1);
     expect(note()).toBe('Apply is unavailable until the page is reloaded.');
   });
 
