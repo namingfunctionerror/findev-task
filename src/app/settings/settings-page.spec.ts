@@ -248,6 +248,29 @@ describe('SettingsPage', () => {
     expect(note()).toBe('Apply starts a new run and clears current values.');
   });
 
+  it('[UI-54] sends no Apply after a crash, keeping the reload alert and never confirming', async () => {
+    const { emit, apply, applied, note, root } = await render();
+    await emit({ type: 'error', runId: 1, phase: 'fatal', message: 'Wasm trap' });
+
+    await apply();
+
+    expect(applied().length).toBe(1);
+    expect(note()).toBe('Apply starts a new run and clears current values.');
+    expect(root.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Wasm trap. Reload the page to start a new run.',
+    );
+  });
+
+  it('[UI-55] sends no Apply after an init error, keeping the reload alert', async () => {
+    const { emit, apply, applied, root } = await render();
+    await emit({ type: 'error', runId: 1, phase: 'init', message: 'Failed to load the generator' });
+
+    await apply();
+
+    expect(applied().length).toBe(1);
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it('[UI-52] drops the confirmation when the new run fails with a run error', async () => {
     const { emit, apply, note } = await render();
 

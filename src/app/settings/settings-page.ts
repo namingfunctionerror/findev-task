@@ -66,7 +66,7 @@ export class SettingsPage {
     submission: {
       action: async () => {
         const settings = toSettings(this.draft());
-        if (settings !== null) {
+        if (settings !== null && this.alert() === null) {
           this.producer.apply(settings);
           this.justApplied.set(true);
         }
@@ -82,7 +82,8 @@ export class SettingsPage {
 
   /**
    * A failed Worker or a trapped generator ignores Apply until a reload
-   * (ADR 0011), so the page says so. A run error is not shown: Apply fixes it.
+   * (ADR 0011), so the page says so and Apply sends nothing while it is shown.
+   * A run error is not shown: Apply fixes it.
    */
   protected readonly alert = computed(() => {
     const status = this.producer.status();
