@@ -97,13 +97,13 @@ means an Angular component, built together with the screens that use it.
 | Table | Component `<app-table>` over native `<table class="table">` (ADR 0012) | `shared/table/`; styles in `base.css` |
 | Input | CSS `.input` on native `<input>` | In `base.css` |
 | Signed value | CSS `.value-*` | In `base.css` |
-| Button | Component, `button[appButton]` | Planned |
-| Panel | Component | Planned |
+| Button | Component, `button[appButton]` | `shared/button/` |
+| Panel | Component | `shared/panel/` |
 | Form field | Component | Planned |
-| Producer status | Component | Planned |
-| App header + nav link | Part of the app shell | Planned |
-| Inline alert | Part of the panel | Planned |
-| Formatting | Pipes | Planned |
+| Producer status | Component | `dashboard/producer-status/` |
+| App header + nav link | Part of the app shell | `app.ts` |
+| Inline alert | Part of the panel | `shared/panel/` |
+| Formatting | Pure functions, pipes as thin wrappers | `shared/formatting/` |
 
 ### Button
 Attribute component on a native `<button>`, so `type`, `disabled`, focus and
@@ -196,8 +196,10 @@ Inactive: `--color-text-secondary`, `--color-text` on hover.
 A line under the panel header: padding 10 16, 12 px, `--color-negative`,
 bottom border `--color-border`, `role="alert"`. No icon, no actions.
 
-### Formatting (pipes)
-Display only; values stay integer cents everywhere else.
+### Formatting
+Pure functions (`formatPrice`, `formatVolume`, `formatImbalance`, `imbalanceTone`)
+for column definitions; the `price`, `volume` and `imbalance` pipes wrap them
+for templates. Display only; values stay integer cents everywhere else.
 
 | Value | Format | Example |
 |---|---|---|
