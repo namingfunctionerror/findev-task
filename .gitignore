@@ -28,3 +28,6 @@ __screenshots__/
 Thumbs.db
 .idea/
 *.log
+
+*storybook.log
+storybook-static
