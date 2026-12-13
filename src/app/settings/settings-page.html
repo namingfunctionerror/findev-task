@@ -23,6 +23,8 @@
       <p class="settings__note" aria-live="polite">
         @if (confirmed()) {
           Applied. A new run has started. <a routerLink="/">Go to the dashboard</a>
+        } @else if (alert()) {
+          Apply is unavailable until the page is reloaded.
         } @else {
           Apply starts a new run and clears current values.
         }
