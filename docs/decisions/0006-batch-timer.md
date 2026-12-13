@@ -1,6 +1,6 @@
 # 0006. Batch timer in the Worker
 
-- Status: Accepted, revised 2026-12-13 (option 3 → option 4 after the measurement below)
+- Status: Accepted, revised 2026-12-13 (option 3 → option 4 after the measurement below; verified)
 - Date: 2026-12-12
 
 ## Context
