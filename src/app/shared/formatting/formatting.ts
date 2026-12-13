@@ -23,29 +23,44 @@ function hundredths(value: number): number {
 }
 
 /** Formats a price in cents as `$1,284.55`; `null` becomes `—`. Rounds for display only. */
-@Pipe({ name: 'price' })
-export class PricePipe implements PipeTransform {
-  transform(cents: number | null): string {
-    return cents === null ? UNAVAILABLE : dollars.format(cents / 100);
-  }
+export function formatPrice(cents: number | null): string {
+  return cents === null ? UNAVAILABLE : dollars.format(cents / 100);
 }
 
 /** Formats a volume as a grouped integer: `10,206`. */
-@Pipe({ name: 'volume' })
-export class VolumePipe implements PipeTransform {
-  transform(volume: number): string {
-    return grouped.format(volume);
-  }
+export function formatVolume(volume: number): string {
+  return grouped.format(volume);
 }
 
 /** Formats an imbalance as `+0.20`, `−0.63` or `0.00`; `null` becomes `—`. */
+export function formatImbalance(value: number | null): string {
+  if (value === null) return UNAVAILABLE;
+  const rounded = hundredths(value);
+  const sign = rounded > 0 ? '+' : rounded < 0 ? MINUS : '';
+  return sign + (Math.abs(rounded) / 100).toFixed(2);
+}
+
+/** Template form of {@link formatPrice}. */
+@Pipe({ name: 'price' })
+export class PricePipe implements PipeTransform {
+  transform(cents: number | null): string {
+    return formatPrice(cents);
+  }
+}
+
+/** Template form of {@link formatVolume}. */
+@Pipe({ name: 'volume' })
+export class VolumePipe implements PipeTransform {
+  transform(volume: number): string {
+    return formatVolume(volume);
+  }
+}
+
+/** Template form of {@link formatImbalance}. */
 @Pipe({ name: 'imbalance' })
 export class ImbalancePipe implements PipeTransform {
   transform(value: number | null): string {
-    if (value === null) return UNAVAILABLE;
-    const rounded = hundredths(value);
-    const sign = rounded > 0 ? '+' : rounded < 0 ? MINUS : '';
-    return sign + (Math.abs(rounded) / 100).toFixed(2);
+    return formatImbalance(value);
   }
 }
 

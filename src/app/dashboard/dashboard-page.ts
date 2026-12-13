@@ -1,24 +1,27 @@
 import { Component, computed, inject } from '@angular/core';
+import { MetricsRow } from '../core/metrics/metrics-aggregator';
 import { ProducerService } from '../core/producer/producer-service';
 import { Button } from '../shared/button/button';
 import {
+  formatImbalance,
+  formatPrice,
+  formatVolume,
   imbalanceTone,
-  ImbalancePipe,
-  PricePipe,
-  VolumePipe,
 } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
+import { Table, TableColumn } from '../shared/table/table';
 import { ProducerStatus } from './producer-status/producer-status';
 
 /** Live market table with the producer status and the Pause/Resume control. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Button, Panel, ProducerStatus, PricePipe, VolumePipe, ImbalancePipe],
+  imports: [Button, Panel, ProducerStatus, Table],
   templateUrl: './dashboard-page.html',
 })
 export class DashboardPage {
   protected readonly producer = inject(ProducerService);
-  protected readonly imbalanceTone = imbalanceTone;
+  protected readonly columns = MARKET_COLUMNS;
+  protected readonly bySymbol = (row: MetricsRow) => row.symbol;
 
   protected readonly paused = computed(() => this.producer.status().state === 'paused');
   /** Pause/Resume works only while a run is running or paused. */
@@ -54,6 +57,36 @@ export class DashboardPage {
     else this.producer.pause();
   }
 }
+
+/** A price column whose `—` is muted when the price is unavailable. */
+function priceColumn(
+  id: string,
+  header: string,
+  cents: (row: MetricsRow) => number | null,
+): TableColumn<MetricsRow> {
+  return {
+    id,
+    header,
+    align: 'end',
+    value: (row) => formatPrice(cents(row)),
+    cellClass: (row) => (cents(row) === null ? 'value-unavailable' : ''),
+  };
+}
+
+const MARKET_COLUMNS: readonly TableColumn<MetricsRow>[] = [
+  { id: 'symbol', header: 'Instrument', rowHeader: true, value: (row) => row.symbol },
+  priceColumn('lastPrice', 'Last price', (row) => row.lastPriceCents),
+  priceColumn('spread', 'Spread', (row) => row.spreadCents),
+  { id: 'volume', header: 'Volume', align: 'end', value: (row) => formatVolume(row.volume) },
+  priceColumn('vwap', 'VWAP', (row) => row.vwapCents),
+  {
+    id: 'imbalance',
+    header: 'Imbalance',
+    align: 'end',
+    value: (row) => formatImbalance(row.imbalance),
+    cellClass: (row) => `value-${imbalanceTone(row.imbalance)}`,
+  },
+];
 
 function withPeriod(message: string): string {
   return /[.!?]$/.test(message) ? message : `${message}.`;

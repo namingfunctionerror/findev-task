@@ -11,40 +11,10 @@
   >
     {{ paused() ? 'Resume' : 'Pause' }}
   </button>
-  <table class="table">
-    <thead>
-      <tr>
-        <th scope="col">Instrument</th>
-        <th scope="col" class="table__num">Last price</th>
-        <th scope="col" class="table__num">Spread</th>
-        <th scope="col" class="table__num">Volume</th>
-        <th scope="col" class="table__num">VWAP</th>
-        <th scope="col" class="table__num">Imbalance</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of producer.rows(); track row.symbol) {
-        <tr>
-          <th scope="row">{{ row.symbol }}</th>
-          <td class="table__num" [class.value-unavailable]="row.lastPriceCents === null">
-            {{ row.lastPriceCents | price }}
-          </td>
-          <td class="table__num" [class.value-unavailable]="row.spreadCents === null">
-            {{ row.spreadCents | price }}
-          </td>
-          <td class="table__num">{{ row.volume | volume }}</td>
-          <td class="table__num" [class.value-unavailable]="row.vwapCents === null">
-            {{ row.vwapCents | price }}
-          </td>
-          <td [class]="'table__num value-' + imbalanceTone(row.imbalance)">
-            {{ row.imbalance | imbalance }}
-          </td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="6" class="value-unavailable">{{ placeholder() }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <app-table
+    [columns]="columns"
+    [rows]="producer.rows()"
+    [trackBy]="bySymbol"
+    [emptyMessage]="placeholder()"
+  />
 </app-panel>
