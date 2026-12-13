@@ -3,6 +3,8 @@
 # Markdown is written by hand.
 *.md
 
-# Lockfile and the Rust crate (formatted by cargo fmt; pkg/ and target/ are generated).
+# Lockfiles (test-catalog.lock.json is written by scripts/test-catalog.mjs)
+# and the Rust crate (formatted by cargo fmt; pkg/ and target/ are generated).
 bun.lock
+test-catalog.lock.json
 generator/

@@ -2,8 +2,6 @@
 defs.md
 *.excalidraw
 .local/
-test-catalog.md
-test-catalog.lock.json
 CLAUDE.local.md
 # The original brief; docs/requirements.md restates it.
 task-description.md

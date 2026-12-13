@@ -28,8 +28,8 @@ const allowed = [
   'cargo build --manifest-path generator/Cargo.toml',
   'wasm-pack build generator --target web',
   'wasm-pack test --node generator',
-  'node .local/test-catalog.mjs check',
-  'node .local/test-catalog.mjs list',
+  'node scripts/test-catalog.mjs check',
+  'node scripts/test-catalog.mjs list',
   '  git status  ',
 ];
 
@@ -44,8 +44,8 @@ const blocked = [
   'git diff --output=patch.diff main...HEAD',
   'git log --output=log.txt',
   'cargo fmt --manifest-path generator/Cargo.toml',
-  'node .local/test-catalog.mjs accept MET-01',
-  'node .local/test-catalog.mjs accept --all',
+  'node scripts/test-catalog.mjs accept MET-01',
+  'node scripts/test-catalog.mjs accept --all',
   'rm -rf src',
   'sed -i s/a/b/ src/app/metrics.ts',
   'bun install',

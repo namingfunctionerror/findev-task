@@ -35,11 +35,11 @@ done, and that is the point: judge only what is in the repository.
 
 ## Steps
 1. Collect: `git diff <base>...HEAD`, `git log <base>..HEAD`,
-   `docs/requirements.md`, `CLAUDE.md`, `test-catalog.md` (if present), and
+   `docs/requirements.md`, `CLAUDE.md`, `test-catalog.md`, and
    `task-description.md` if present.
 2. Run the checks yourself: `bun run test`, `bun run lint`, `bun run build`,
    `cargo test --manifest-path generator/Cargo.toml`,
-   `node .local/test-catalog.mjs check` (if present). Skip a check only if its
+   `node scripts/test-catalog.mjs check`. Skip a check only if its
    script does not exist yet, and say so. Never trust claims in commit messages.
 3. List every spec requirement the change touches (in `full` mode: every
    requirement). For each: implemented or not, where, and which test ids cover it.

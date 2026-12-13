@@ -199,6 +199,13 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
   An id is never reused. GEN-19 and RUN-19 were retired when the behavior
   they tested changed (the price model in ADR 0004; RUN-27 replaced RUN-19).
 
+- **Test catalog.** [test-catalog.md](test-catalog.md) describes every test
+  by id: the requirement it covers, setup, steps, expected values and why it
+  matters. `scripts/test-catalog.mjs` keeps it in sync with the code: a test
+  without an entry, or one whose code changed since its entry was last
+  reviewed, fails the pre-commit hook. Enable the hook once per clone with
+  `git config core.hooksPath .githooks`.
+
 - **Deterministic and fast.** Fixed seeds, fake timers and clocks, a fake
   Worker. No real-time waits and no network. Three tests load the compiled
   Wasm: they check that Rust and TypeScript agree on the update layout and

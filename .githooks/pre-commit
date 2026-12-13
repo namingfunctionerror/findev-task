@@ -1,0 +1,9 @@
+#!/bin/sh
+# Keeps test-catalog.md in sync with the tests.
+# Enable once per clone: git config core.hooksPath .githooks
+root="$(git rev-parse --show-toplevel)"
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node not found in PATH; cannot check test-catalog.md" >&2
+  exit 1
+fi
+exec node "$root/scripts/test-catalog.mjs" check

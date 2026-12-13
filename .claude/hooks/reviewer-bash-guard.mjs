@@ -11,7 +11,7 @@ const ALLOWED = [
   /^cargo (test|clippy|build)( |$)/,
   /^cargo fmt( .*)? --check( |$)/,
   /^wasm-pack (build|test)( |$)/,
-  /^node \.local\/test-catalog\.mjs (check|list)$/,
+  /^node scripts\/test-catalog\.mjs (check|list)$/,
 ];
 
 // Shell operators that could chain, redirect or substitute another command.
@@ -23,7 +23,7 @@ const WRITING_FLAGS = /(^| )--output(=| |$)/;
 const HELP =
   'The spec-reviewer is read-only. Allowed in Bash: git diff/log/show/status/' +
   'merge-base/rev-parse/ls-files, bun run test|lint|build, cargo test|clippy|' +
-  'build, cargo fmt --check, wasm-pack build|test, node .local/test-catalog.mjs ' +
+  'build, cargo fmt --check, wasm-pack build|test, node scripts/test-catalog.mjs ' +
   'check|list. One command per call, no pipes, redirects or chaining; use ' +
   '--manifest-path instead of cd. Use Read/Grep/Glob to read files.';
 

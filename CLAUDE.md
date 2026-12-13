@@ -130,6 +130,22 @@ their results; never claim "should work" without running it.
 Commit only with a green suite. A test and the code that makes it pass go in the
 same commit (Conventional Commits, English).
 
+### 8. Test catalog
+- `test-catalog.md` describes every unit test in full, in English.
+- Every test has a stable id: TS title starts with `[MET-01]`; Rust has
+  `/// GEN-01: …` above `#[test]`. Prefixes: MET, SET, RUN, GEN, APP (app shell
+  and routing), UI (shared components, formatting pipes and page UI).
+  Never reuse or renumber an id; a deleted test's id is retired.
+- The catalog entry is written in the same red/green step as the test.
+  After any change to a test's code, re-read and update its entry.
+- Only after the entry is actually reviewed, run
+  `node scripts/test-catalog.mjs accept <ID>`.
+  `accept --all` is not a way to silence the hook.
+- `node scripts/test-catalog.mjs check` must pass before every commit. The
+  pre-commit hook runs it once enabled with
+  `git config core.hooksPath .githooks`. Never bypass it with `--no-verify`.
+- The checker's own tests: `node --test scripts/test-catalog.test.mjs`.
+
 ## Before opening a PR
 Work on a feature branch; never open a PR from `main`.
 
