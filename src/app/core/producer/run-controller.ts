@@ -54,6 +54,8 @@ interface Run {
 export class RunController {
   private run: Run | null = null;
   private batchTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Planned start of the next batch on the injected clock (ADR 0006). */
+  private nextBatchAt = 0;
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSnapshotAt = Number.NEGATIVE_INFINITY;
   /** Set after a Wasm trap; every later command is answered with it. */
@@ -105,7 +107,7 @@ export class RunController {
     };
     this.deps.post({ type: 'status', runId, state: 'running' });
     this.postSnapshot();
-    this.scheduleBatch(settings.batchIntervalMs);
+    this.scheduleFirstBatch(settings.batchIntervalMs);
   }
 
   /**
@@ -131,7 +133,7 @@ export class RunController {
     const run = this.run;
     if (run?.runId !== runId || this.batchTimer !== null) return;
     this.deps.post({ type: 'status', runId, state: 'running' });
-    this.scheduleBatch(run.settings.batchIntervalMs);
+    this.scheduleFirstBatch(run.settings.batchIntervalMs);
   }
 
   /** Cancels the pending batch and snapshot; the run and its totals stay. */
@@ -142,6 +144,24 @@ export class RunController {
     this.snapshotTimer = null;
   }
 
+  /** After Apply and Resume the first batch runs one full interval later. */
+  private scheduleFirstBatch(intervalMs: number): void {
+    this.nextBatchAt = this.deps.now() + intervalMs;
+    this.scheduleBatch(intervalMs);
+  }
+
+  /**
+   * Plans the next batch one interval after the previous planned start, so
+   * both the batch time and a late timer are absorbed. When that start has
+   * already passed, the next batch runs at once and the plan restarts from
+   * now: missed batches are never made up with a burst.
+   */
+  private scheduleNextBatch(intervalMs: number): void {
+    const now = this.deps.now();
+    this.nextBatchAt = Math.max(this.nextBatchAt + intervalMs, now);
+    this.scheduleBatch(this.nextBatchAt - now);
+  }
+
   private scheduleBatch(delayMs: number): void {
     this.batchTimer = setTimeout(() => this.generateBatch(), delayMs);
   }
@@ -149,7 +169,6 @@ export class RunController {
   private generateBatch(): void {
     const run = this.run;
     if (!run) return;
-    const startedAt = this.deps.now();
     try {
       run.metrics.applyBatch(run.generator.nextBatch(run.settings.updatesPerBatch));
       run.consecutiveFailures = 0;
@@ -172,8 +191,7 @@ export class RunController {
       }
     }
     this.requestSnapshot();
-    const spent = this.deps.now() - startedAt;
-    this.scheduleBatch(Math.max(0, run.settings.batchIntervalMs - spent));
+    this.scheduleNextBatch(run.settings.batchIntervalMs);
   }
 
   /** Stops the run for good: final snapshot, error, Wasm memory released. */

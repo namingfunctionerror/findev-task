@@ -137,6 +137,8 @@ message line, in a column with a 6 px gap.
 - Message: 11 px. Shows the hint (`--color-text-secondary`, e.g.
   "Integer, 1–50") or, when invalid, the error (`--color-negative`) in its
   place. Linked with `aria-describedby`; the input gets `aria-invalid`.
+- The error text is the message of the field's first validation error, so the
+  form schema is its only source; the component has no `error` input.
 - The error shows once the field is touched (left, or every field on Apply)
   and invalid (ADR 0013).
 

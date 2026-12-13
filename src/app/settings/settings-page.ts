@@ -7,7 +7,6 @@ import { Panel } from '../shared/panel/panel';
 import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { NumberField } from '../shared/number-field/number-field';
 import {
-  rangeError,
   rangeHint,
   SETTING_RANGES,
   SettingsDraft,
@@ -18,8 +17,8 @@ import {
 /**
  * Producer settings form. The form edits a draft that starts from the current
  * run's settings each time the page opens; only Apply turns it into a new run
- * (ADR 0013). Apply stays enabled: an invalid draft blocks it and shows every
- * field's error.
+ * (ADR 0013). Apply stays enabled: an invalid draft blocks it, shows every
+ * field's error and moves focus to the first invalid field.
  */
 @Component({
   selector: 'app-settings-page',
@@ -61,19 +60,20 @@ export class SettingsPage {
 
   protected readonly ranges = SETTING_RANGES;
   protected readonly rangeHint = rangeHint;
-  protected readonly rangeError = rangeError;
 
   private readonly draft = signal<SettingsDraft>({ ...this.producer.settings() });
   protected readonly settings = form(this.draft, settingsSchema, {
     submission: {
       action: async () => {
         const settings = toSettings(this.draft());
-        if (settings !== null) {
+        if (settings !== null && this.alert() === null) {
           this.producer.apply(settings);
           this.justApplied.set(true);
         }
         return undefined;
       },
+      // Moves focus to the first error, so a blocked Apply is not silent for keyboard and screen-reader users.
+      onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
     },
   });
 
@@ -82,7 +82,8 @@ export class SettingsPage {
 
   /**
    * A failed Worker or a trapped generator ignores Apply until a reload
-   * (ADR 0011), so the page says so. A run error is not shown: Apply fixes it.
+   * (ADR 0011), so the page says so and Apply sends nothing while it is shown.
+   * A run error is not shown: Apply fixes it.
    */
   protected readonly alert = computed(() => {
     const status = this.producer.status();
@@ -91,8 +92,9 @@ export class SettingsPage {
   });
 
   /**
-   * Confirms Apply only while the producer reports no error: a failed Worker
-   * ignores Apply, and the Worker may answer the new run with an error.
+   * Confirms Apply only while the producer reports no error: Apply sends
+   * nothing while a reload-only error is shown, and the Worker may answer the
+   * new run with an error.
    */
   protected readonly confirmed = computed(
     () => this.justApplied() && this.producer.status().state !== 'error',
