@@ -76,11 +76,13 @@ Named by pixels: `--space-6`, `-8`, `-10`, `-12`, `-16`, `-20`, `-32`.
 | `--radius-panel` | 6 px (panels) |
 | `--size-button-height` | 30 px |
 | `--size-input-height` | 32 px |
+| `--size-input-width` | 200 px (number inputs in the settings form) |
 | `--size-table-head-height` | 32 px |
 | `--size-table-row-height` | 36 px |
 | `--size-panel-header-height` | 48 px |
 | `--size-app-header-height` | 52 px |
 | `--size-content-max-width` | 1100 px |
+| `--size-form-max-width` | 480 px (settings panel) |
 | `--size-status-dot` | 6 px |
 | `--size-icon` | 10 px |
 
@@ -99,7 +101,7 @@ means an Angular component, built together with the screens that use it.
 | Signed value | CSS `.value-*` | In `base.css` |
 | Button | Component, `button[appButton]` | `shared/button/` |
 | Panel | Component | `shared/panel/` |
-| Form field | Component | Planned |
+| Form field | Component `app-number-field` | `shared/number-field/` |
 | Producer status | Component | `dashboard/producer-status/` |
 | App header + nav link | Part of the app shell | `app.ts` |
 | Inline alert | Part of the panel | `shared/panel/` |
@@ -128,12 +130,15 @@ keyboard work without extra code.
 | Disabled | `--color-border-subtle` border, `--color-text-muted` text |
 
 ### Form field
-Label, input and one message line, in a column with a 6 px gap.
+`app-number-field` in `shared/number-field/`: label, number input and one
+message line, in a column with a 6 px gap.
 
 - Label: 12 px, `--color-text`, linked with `for`/`id`.
 - Message: 11 px. Shows the hint (`--color-text-secondary`, e.g.
   "Integer, 1–50") or, when invalid, the error (`--color-negative`) in its
   place. Linked with `aria-describedby`; the input gets `aria-invalid`.
+- The error shows once the field is touched (left, or every field on Apply)
+  and invalid (ADR 0013).
 
 ### Table
 Every table uses `<app-table>` (`src/app/shared/table/`), which renders a

@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
-import { ProducerErrorPhase } from '../core/producer/producer-protocol';
 import { ProducerService } from '../core/producer/producer-service';
 import { Button } from '../shared/button/button';
 import {
@@ -10,6 +9,7 @@ import {
   imbalanceTone,
 } from '../shared/formatting/formatting';
 import { Panel } from '../shared/panel/panel';
+import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { Table, TableColumn } from '../shared/table/table';
 import { ProducerStatus } from './producer-status/producer-status';
 import { OrderBook } from './order-book';
@@ -115,7 +115,7 @@ export class DashboardPage {
   protected readonly error = computed(() => {
     const status = this.producer.status();
     if (status.state !== 'error') return null;
-    return `${withPeriod(status.message)} ${ERROR_HINTS[status.phase]}`;
+    return producerErrorAlert(status.message, status.phase);
   });
 
   /** The warning line: batches were skipped while the run goes on (ADR 0008). */
@@ -173,14 +173,3 @@ const MARKET_COLUMNS: readonly TableColumn<MetricsRow>[] = [
     cellClass: (row) => `value-${imbalanceTone(row.imbalance)}`,
   },
 ];
-
-/** What the user can do after each kind of producer error. */
-const ERROR_HINTS: Record<ProducerErrorPhase, string> = {
-  init: 'Reload the page to try again.',
-  run: 'Apply settings to start a new run.',
-  fatal: 'Reload the page to start a new run.',
-};
-
-function withPeriod(message: string): string {
-  return /[.!?]$/.test(message) ? message : `${message}.`;
-}

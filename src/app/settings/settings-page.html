@@ -1,0 +1,35 @@
+<h1 class="visually-hidden">Settings</h1>
+<form class="settings" [formRoot]="settings">
+  <app-panel heading="Producer settings" [error]="alert()">
+    <div class="settings__fields">
+      <app-number-field
+        label="Instrument count"
+        [hint]="rangeHint(ranges.instrumentCount)"
+        [error]="rangeError(ranges.instrumentCount)"
+        [field]="settings.instrumentCount"
+      />
+      <app-number-field
+        label="Updates per batch"
+        [hint]="rangeHint(ranges.updatesPerBatch)"
+        [error]="rangeError(ranges.updatesPerBatch)"
+        [field]="settings.updatesPerBatch"
+      />
+      <app-number-field
+        label="Batch interval, ms"
+        [hint]="rangeHint(ranges.batchIntervalMs)"
+        [error]="rangeError(ranges.batchIntervalMs)"
+        [field]="settings.batchIntervalMs"
+      />
+    </div>
+    <div class="settings__footer">
+      <button appButton type="submit">Apply</button>
+      <p class="settings__note" aria-live="polite">
+        @if (confirmed()) {
+          Applied. A new run has started. <a routerLink="/">Go to the dashboard</a>
+        } @else {
+          Apply starts a new run and clears current values.
+        }
+      </p>
+    </div>
+  </app-panel>
+</form>

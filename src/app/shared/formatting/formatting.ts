@@ -73,3 +73,8 @@ export function imbalanceTone(value: number | null): ImbalanceTone {
   const rounded = hundredths(value);
   return rounded > 0 ? 'positive' : rounded < 0 ? 'negative' : 'zero';
 }
+
+/** Ends a message with a period unless it already ends a sentence. */
+export function withPeriod(message: string): string {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
+}
