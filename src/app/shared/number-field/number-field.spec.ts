@@ -9,7 +9,6 @@ import { NumberField } from './number-field';
     <app-number-field
       label="Batch interval, ms"
       hint="Integer, 50–2,000"
-      error="Must be an integer from 50 to 2,000"
       [field]="settings.interval"
     />
   `,
@@ -18,7 +17,9 @@ class Host {
   readonly model = signal<{ interval: number | null }>({ interval: 500 });
   readonly settings = form(this.model, (path) => {
     validate(path.interval, ({ value }) =>
-      value() !== null && (value() ?? 0) >= 50 ? undefined : { kind: 'range' },
+      value() !== null && (value() ?? 0) >= 50
+        ? undefined
+        : { kind: 'range', message: 'Must be an integer from 50 to 2,000' },
     );
   });
 }
@@ -65,7 +66,7 @@ describe('NumberField', () => {
     expect(fixture.componentInstance.model()).toEqual({ interval: 750 });
   });
 
-  it('[UI-39] shows the error in place of the hint once an invalid field is left', async () => {
+  it('[UI-39] shows the validator error message in place of the hint once an invalid field is left', async () => {
     const { input, message, type, blur } = await render();
 
     await type('20');

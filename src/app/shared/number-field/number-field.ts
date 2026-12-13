@@ -5,9 +5,10 @@ let nextId = 0;
 
 /**
  * Form field from the design system: label, native number input (`.input`)
- * and one message line. The message is the hint, or the error once the user
- * has left an invalid field or tried to submit (Apply marks every field
- * touched).
+ * and one message line. The message is the hint, or the field's first
+ * validation error once the user has left an invalid field or tried to submit
+ * (Apply marks every field touched). The error text comes from the validator,
+ * so the schema is its only source.
  */
 @Component({
   selector: 'app-number-field',
@@ -56,8 +57,6 @@ export class NumberField {
   readonly label = input.required<string>();
   /** Shown under a valid field, e.g. "Integer, 1–50". */
   readonly hint = input.required<string>();
-  /** Shown in place of the hint when the field is invalid. */
-  readonly error = input.required<string>();
   /** The Signal Forms field the input binds to. */
   readonly field = input.required<FieldTree<number | null>>();
 
@@ -67,4 +66,6 @@ export class NumberField {
     const state = this.field()();
     return state.touched() && state.invalid();
   });
+  /** The first validation error's message, shown in place of the hint. */
+  protected readonly error = computed(() => this.field()().errors()[0]?.message ?? '');
 }

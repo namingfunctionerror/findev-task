@@ -5,19 +5,16 @@
       <app-number-field
         label="Instrument count"
         [hint]="rangeHint(ranges.instrumentCount)"
-        [error]="rangeError(ranges.instrumentCount)"
         [field]="settings.instrumentCount"
       />
       <app-number-field
         label="Updates per batch"
         [hint]="rangeHint(ranges.updatesPerBatch)"
-        [error]="rangeError(ranges.updatesPerBatch)"
         [field]="settings.updatesPerBatch"
       />
       <app-number-field
         label="Batch interval, ms"
         [hint]="rangeHint(ranges.batchIntervalMs)"
-        [error]="rangeError(ranges.batchIntervalMs)"
         [field]="settings.batchIntervalMs"
       />
     </div>

@@ -7,7 +7,6 @@ import { Panel } from '../shared/panel/panel';
 import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { NumberField } from '../shared/number-field/number-field';
 import {
-  rangeError,
   rangeHint,
   SETTING_RANGES,
   SettingsDraft,
@@ -61,7 +60,6 @@ export class SettingsPage {
 
   protected readonly ranges = SETTING_RANGES;
   protected readonly rangeHint = rangeHint;
-  protected readonly rangeError = rangeError;
 
   private readonly draft = signal<SettingsDraft>({ ...this.producer.settings() });
   protected readonly settings = form(this.draft, settingsSchema, {
