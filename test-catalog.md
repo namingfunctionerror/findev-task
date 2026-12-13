@@ -2,7 +2,8 @@
 
 Human-readable description of every unit test in this project.
 Kept in sync by `scripts/test-catalog.mjs` via the pre-commit hook in `.githooks/`.
-`§` references point to [docs/requirements.md](docs/requirements.md).
+`§` references point to [docs/requirements.md](docs/requirements.md). Quoted phrases in
+`Requirement:` lines are from the original assignment brief, which that file restates.
 
 ## How it works
 
@@ -497,7 +498,7 @@ Why it matters: `symbols()` skips indexes without a symbol; if the instrument co
 
 ## MET-01 — Computes the worked example from the spec
 File: [metrics-aggregator.spec.ts](src/app/core/metrics/metrics-aggregator.spec.ts)
-Requirement: docs/requirements.md §1 "Calculation example" and §4 ("the worked example"); CLAUDE.md "Tests come from the spec" (the example is a test verbatim).
+Requirement: docs/requirements.md §1 "Worked example" and §4 ("the worked example"); CLAUDE.md "Tests come from the spec" (the example is a test verbatim).
 Setup: `MetricsAggregator(['ALFA'])`; one batch built with the `market-update.ts` offsets.
 Steps: apply one batch of two updates for instrument 0: 10 @ 10000 (bid 9996 / ask 10000), then 30 @ 10200 with bid 10196 / ask 10200, bid quantity 600, ask quantity 400; take a snapshot.
 Expected: exactly one row `{ symbol: 'ALFA', lastPriceCents: 10200, spreadCents: 4, volume: 40, vwapCents: 10150, imbalance: 0.2 }` (exact equality: $102, $0.04, 40 units, $101.50, 0.20).

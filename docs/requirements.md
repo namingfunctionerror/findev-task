@@ -79,7 +79,8 @@ bid quantity 600 / ask quantity 400:
 - **2.4** Apply starts a new run with the new settings, clears the previous
   run's values and totals, and starts generation even if the previous run
   was paused.
-- **2.5** The application starts a run with the default settings.
+- **2.5** The application starts with the default settings (read as: it
+  starts a run with them, [ADR 0009](decisions/0009-producer-start.md)).
 - **2.6** Navigating between pages keeps the active run and its
   running/paused state, and never creates another producer.
 - **2.7** Results of a previous run never overwrite the state of the current
@@ -91,14 +92,14 @@ bid quantity 600 / ask quantity 400:
 - **3.1** The Wasm library generates market updates, not dashboard metrics.
   One update is one simulated trade plus the current quote of its
   instrument: instrument, trade price (integer cents), trade quantity, bid
-  and ask (integer cents), bid quantity, ask quantity. The transport format
-  is the candidate's choice.
+  and ask (integer cents, so `10200` is $102.00), bid quantity, ask
+  quantity. The transport format is the candidate's choice.
 - **3.2** The generator keeps per-instrument state between calls and returns
   batches of exactly the requested size.
 - **3.3** Prices evolve from the previous values of the instrument; they are
   not independent random draws.
-- **3.4** Invariants of every update: price > 0, bid < ask, trade
-  quantity > 0, book quantities ≥ 0, and the trade price equals that
+- **3.4** Invariants of every update: every price (trade, bid, ask) > 0,
+  bid < ask, trade quantity > 0, book quantities ≥ 0, and the trade price equals that
   update's bid or ask.
 - **3.5** Randomness and price generation run in Wasm. A TypeScript
   generator behind a trivial Wasm call does not qualify. No realistic
@@ -111,13 +112,15 @@ bid quantity 600 / ask quantity 400:
 - **3.8** The full event history is not kept.
 - **3.9** The UI may refresh less often than data is produced, but every
   generated trade contributes to volume and VWAP.
-- **3.10** The UI stays usable as the generation rate grows.
+- **3.10** The UI stays usable as the generation rate grows. No formal
+  benchmark report is required.
 - **3.11** Initialization errors are shown with a meaningful message.
 - **3.12** Producer resources are released when the producer is replaced or
   no longer needed.
 
 ## §4 Unit tests
 
+- **4.0** Unit tests are required and must be meaningful.
 - **4.1** Metrics: the worked example, zero denominators, isolation between
   instruments.
 - **4.2** Settings: validation, and the reset when settings are applied.

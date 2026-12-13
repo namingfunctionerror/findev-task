@@ -43,6 +43,7 @@ bun run start   # builds the Wasm, then serves http://localhost:4200
 | `bun run start` | Build the Wasm generator, then serve the app at http://localhost:4200. |
 | `bun run test` | Build the Wasm generator, then run the Angular unit tests (Vitest) once; three tests load the compiled module. `bun run test:watch` for watch mode (run `bun run build:wasm` first). |
 | `cargo test` (in `generator/`) | Generator unit tests. |
+| `node scripts/test-catalog.mjs check` | Check that `test-catalog.md` matches the tests (the pre-commit hook runs it). `node --test scripts/test-catalog.test.mjs` tests the checker itself. |
 | `bun run lint` | Lint TypeScript and templates (angular-eslint), then check formatting (`prettier --check`). |
 | `bun run format` | Format the code with Prettier (`.prettierrc`; Markdown and `generator/` are skipped, see `.prettierignore`). |
 | `bun run build` | Build the Wasm generator, then the production app into `dist/findev-task/browser`. |
@@ -210,8 +211,9 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
   Worker. No real-time waits and no network. Three tests load the compiled
   Wasm: they check that Rust and TypeScript agree on the update layout and
   that the generator's errors reach JavaScript.
-- **CI** runs all of it on every PR and every push to `main`, together with
-  `cargo fmt`, clippy, lint and the production build.
+- **CI** runs the unit tests (Angular and Rust) on every PR and every push to
+  `main`, together with `cargo fmt`, clippy, lint and the production build.
+  The test-catalog check runs in the local pre-commit hook, not in CI.
 
 ## Deployment
 
