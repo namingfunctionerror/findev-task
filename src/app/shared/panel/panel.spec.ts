@@ -5,7 +5,7 @@ import { Panel } from './panel';
 @Component({
   imports: [Panel],
   template: `
-    <app-panel heading="Market" [error]="error()">
+    <app-panel heading="Market" [error]="error()" [warning]="warning()">
       <button panelActions type="button">Pause</button>
       <p>Body content</p>
     </app-panel>
@@ -13,6 +13,7 @@ import { Panel } from './panel';
 })
 class Host {
   readonly error = signal<string | null>(null);
+  readonly warning = signal<string | null>(null);
 }
 
 async function render() {
@@ -48,5 +49,25 @@ describe('Panel', () => {
     fixture.componentInstance.error.set(null);
     await fixture.whenStable();
     expect(alert()).toBeNull();
+  });
+
+  it('[UI-36] shows a warning line under the header in a polite status region, not as an alert', async () => {
+    const { fixture, root } = await render();
+    const region = () => root.querySelector('.panel__header + [role="status"]');
+
+    expect(region()).not.toBeNull();
+    expect(region()?.textContent?.trim()).toBe('');
+    expect(root.querySelector('.panel__alert')).toBeNull();
+
+    fixture.componentInstance.warning.set('2 batches failed and were skipped.');
+    await fixture.whenStable();
+    expect(region()?.querySelector('.panel__alert')?.textContent?.trim()).toBe(
+      '2 batches failed and were skipped.',
+    );
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+
+    fixture.componentInstance.warning.set(null);
+    await fixture.whenStable();
+    expect(region()?.textContent?.trim()).toBe('');
   });
 });

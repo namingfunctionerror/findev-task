@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ProducerStatus as Status } from '../core/producer/producer-service';
+import { ProducerStatus as Status } from '../../core/producer/producer-service';
 import { ProducerStatus } from './producer-status';
 
 @Component({

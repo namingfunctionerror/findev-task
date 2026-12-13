@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { ProducerStatus as Status } from '../core/producer/producer-service';
+import { ProducerStatus as Status } from '../../core/producer/producer-service';
 
 const LABELS: Record<Status['state'], string> = {
   starting: 'Starting…',

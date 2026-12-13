@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { MetricsRow } from '../core/metrics/metrics-aggregator';
-import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting';
+import { imbalanceTone, ImbalancePipe, PricePipe, VolumePipe } from '../shared/formatting/formatting';
 
 /**
  * Experimental: top of the book (best bid and ask) of one instrument, with

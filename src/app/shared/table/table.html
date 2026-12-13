@@ -1,0 +1,55 @@
+<table class="table">
+  @if (caption(); as text) {
+    <caption class="visually-hidden">
+      {{
+        text
+      }}
+    </caption>
+  }
+  <thead>
+    <tr>
+      @for (column of columns(); track column.id) {
+        <th scope="col" [class]="alignClass(column)">{{ column.header }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track trackBy()(row)) {
+      @let selected = selectedKey() !== null && selectedKey() === trackBy()(row);
+      <tr
+        class="row-selectable"
+        tabindex="0"
+        [class.row-selected]="selected"
+        [attr.aria-selected]="selected"
+        (click)="rowSelect.emit(row)"
+        (keydown.enter)="rowSelect.emit(row)"
+        (keydown.space)="$event.preventDefault(); rowSelect.emit(row)"
+      >
+        @for (column of columns(); track column.id) {
+          @let custom = templates().get(column.id);
+          @if (column.rowHeader) {
+            <th scope="row" [class]="cellClass(column, row)">
+              @if (custom) {
+                <ng-container *ngTemplateOutlet="custom; context: { $implicit: row }" />
+              } @else {
+                {{ column.value(row) }}
+              }
+            </th>
+          } @else {
+            <td [class]="cellClass(column, row)">
+              @if (custom) {
+                <ng-container *ngTemplateOutlet="custom; context: { $implicit: row }" />
+              } @else {
+                {{ column.value(row) }}
+              }
+            </td>
+          }
+        }
+      </tr>
+    } @empty {
+      <tr>
+        <td class="value-unavailable" [attr.colspan]="columns().length">{{ emptyMessage() }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

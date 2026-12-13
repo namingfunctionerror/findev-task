@@ -23,6 +23,19 @@ The import above is a vendored copy of Angular's official AI best practices
   or its styles exceed 30 lines, move them to `*.html` / `*.css` files next to
   the component (paths relative to the TS file).
 
+## Project structure (src/app)
+- Folders by purpose, not by file type: `core/` is logic without UI
+  (producer, metrics), each page has its own folder (`dashboard/`,
+  `settings/`), and `shared/` holds what at least two pages use, or a
+  design-system component (button, panel, table, formatting; see
+  `docs/design-system.md`). No `components/`, `pipes/` or `services/` folders.
+- Anything else that only one page uses lives in that page's folder; it moves
+  to `shared/` when a second page needs it.
+- One unit per folder once it has more than two files, or when it lives in
+  `shared/`: `shared/panel/` holds `panel.ts`, `panel.css`, `panel.spec.ts`.
+- A spec sits next to its file with the same name: `panel.ts` → `panel.spec.ts`.
+- No `index.ts` barrels; import by direct path.
+
 ## Rust (generator/)
 1. Simplest code that works. Optimize only with a measurement.
 2. Borrow by default; no needless `.clone()`. Prefer `&[T]`/`&str` in signatures.

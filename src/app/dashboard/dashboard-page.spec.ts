@@ -39,7 +39,9 @@ async function render() {
     emit({ type: 'snapshot', runId: 1, rows, droppedBatches, lastBatchError });
   const button = () => root.querySelector<HTMLButtonElement>('button[appButton]');
   const alert = () => root.querySelector('[role="alert"]')?.textContent?.trim() ?? null;
-  return { worker, root, emit, snapshot, button, alert };
+  const warning = () =>
+    root.querySelector('[role="status"] .panel__alert')?.textContent?.trim() ?? null;
+  return { worker, root, emit, snapshot, button, alert, warning };
 }
 
 function cells(row: Element): string[] {
@@ -132,14 +134,25 @@ describe('DashboardPage', () => {
     expect(second.alert()).toBe('Wasm trap. Apply settings to start a new run.');
   });
 
+  it('[UI-35] tells the user to reload after the generator crashed, because Apply cannot recover', async () => {
+    const { emit, alert, warning } = await render();
+    await emit({ type: 'status', runId: 1, state: 'running' });
+
+    const message = 'The generator crashed and cannot continue: unreachable';
+    await emit({ type: 'error', runId: 1, phase: 'fatal', message });
+    expect(alert()).toBe(`${message}. Reload the page to start a new run.`);
+    expect(warning()).toBeNull();
+  });
+
   it('[UI-22] warns about skipped batches with the last batch error while the run continues', async () => {
-    const { emit, snapshot, alert, button } = await render();
+    const { emit, snapshot, alert, warning, button } = await render();
     await emit({ type: 'status', runId: 1, state: 'running' });
 
     await snapshot([WORKED], 1, 'Generator overflow');
-    expect(alert()).toBe('1 batch failed and was skipped. Last error: Generator overflow');
+    expect(warning()).toBe('1 batch failed and was skipped. Last error: Generator overflow');
     await snapshot([WORKED], 3, 'Generator overflow');
-    expect(alert()).toBe('3 batches failed and were skipped. Last error: Generator overflow');
+    expect(warning()).toBe('3 batches failed and were skipped. Last error: Generator overflow');
+    expect(alert()).toBeNull();
     expect(button()?.disabled).toBe(false);
   });
 
@@ -162,10 +175,18 @@ describe('DashboardPage', () => {
   });
 
   it('[UI-25] leaves out the last error when a snapshot reports skipped batches without one', async () => {
-    const { snapshot, alert } = await render();
+    const { snapshot, warning } = await render();
 
     await snapshot([WORKED], 2, null);
-    expect(alert()).toBe('2 batches failed and were skipped.');
+    expect(warning()).toBe('2 batches failed and were skipped.');
+  });
+
+  it('[UI-34] names the market table with a visually hidden caption', async () => {
+    const { root } = await render();
+
+    const caption = root.querySelector('table.table > caption');
+    expect(caption?.textContent?.trim()).toBe('Market data');
+    expect(caption?.classList.contains('visually-hidden')).toBe(true);
   });
 
   it('[UI-23] keeps a level-one page heading for the dashboard', async () => {

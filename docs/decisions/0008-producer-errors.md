@@ -49,8 +49,23 @@ the whole screen down.
 ## Consequences
 - Trades of a dropped batch are not counted; the counter makes that visible.
 - The UI needs three presentations: a warning (dropped batches), a run error
-  (stopped; Apply restarts) and an init error (nothing works; reload).
+  (stopped; Apply restarts) and an init or fatal error (nothing works; reload).
 - Tests: RUN-11, RUN-12, RUN-14–RUN-18, RUN-20–RUN-23, RUN-27. The startup
   contract is tested with `ProducerService` (RUN-29, APP-07).
 - A Worker that fails as a whole (its own `error` event) is handled on the
   main thread: ADR 0011.
+
+## Revision: fatal phase and a polite warning (2026-12-13)
+Spec review found that after a Wasm trap the UI said "Apply settings to start
+a new run", although every later command, Apply included, gets the same
+error. The user approved two changes:
+- A trap is reported with a third error phase, `fatal` (`init` | `run` |
+  `fatal`), both when it happens and when later commands are answered. The
+  UI shows "Reload the page to start a new run." for it; `run` keeps the
+  Apply hint. Rewording the `run` hint for every run error was the
+  alternative, but it would send users to a reload they do not need after
+  an error storm or rejected settings. Tests: RUN-18, RUN-23, UI-35.
+- The dropped-batch warning is a polite `role="status"` line (Panel
+  `warning` input), not `role="alert"`, so a screen reader is not
+  interrupted each time the count grows. Stopped-producer errors stay
+  alerts. Tests: UI-22, UI-25, UI-36.

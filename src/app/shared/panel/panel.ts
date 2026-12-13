@@ -4,7 +4,8 @@ let nextId = 0;
 
 /**
  * Bordered section with a header (heading + actions), an optional error line
- * and a body. Content marked `panelActions` goes to the right of the header.
+ * (`role="alert"`), an optional warning line (polite `role="status"`) and a
+ * body. Content marked `panelActions` goes to the right of the header.
  */
 @Component({
   selector: 'app-panel',
@@ -17,6 +18,12 @@ let nextId = 0;
       @if (error(); as message) {
         <p class="panel__alert" role="alert">{{ message }}</p>
       }
+      <!-- Always rendered: a polite live region must exist before its text changes. -->
+      <div role="status">
+        @if (warning(); as message) {
+          <p class="panel__alert">{{ message }}</p>
+        }
+      </div>
       <div class="panel__body"><ng-content /></div>
     </section>
   `,
@@ -27,6 +34,8 @@ export class Panel {
   readonly heading = input.required<string>();
   /** Error shown under the header, or `null` for none. */
   readonly error = input<string | null>(null);
+  /** Non-blocking warning shown under the header, or `null` for none. */
+  readonly warning = input<string | null>(null);
 
   protected readonly headingId = `panel-heading-${nextId++}`;
 }

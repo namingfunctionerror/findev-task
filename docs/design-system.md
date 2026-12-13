@@ -94,16 +94,16 @@ means an Angular component, built together with the screens that use it.
 
 | Component | Kind | Status |
 |---|---|---|
-| Table | CSS `.table` on native `<table>` | In `base.css` |
+| Table | Component `<app-table>` over native `<table class="table">` (ADR 0012) | `shared/table/`; styles in `base.css` |
 | Input | CSS `.input` on native `<input>` | In `base.css` |
 | Signed value | CSS `.value-*` | In `base.css` |
-| Button | Component, `button[appButton]` | Planned |
-| Panel | Component | Planned |
+| Button | Component, `button[appButton]` | `shared/button/` |
+| Panel | Component | `shared/panel/` |
 | Form field | Component | Planned |
-| Producer status | Component | Planned |
-| App header + nav link | Part of the app shell | Planned |
-| Inline alert | Part of the panel | Planned |
-| Formatting | Pipes | Planned |
+| Producer status | Component | `dashboard/producer-status/` |
+| App header + nav link | Part of the app shell | `app.ts` |
+| Inline alert | Part of the panel | `shared/panel/` |
+| Formatting | Pure functions, pipes as thin wrappers | `shared/formatting/` |
 
 ### Button
 Attribute component on a native `<button>`, so `type`, `disabled`, focus and
@@ -136,8 +136,23 @@ Label, input and one message line, in a column with a 6 px gap.
   place. Linked with `aria-describedby`; the input gets `aria-invalid`.
 
 ### Table
-`.table` on a native `<table>`. Header cells are `<th scope="col">`, the
-instrument cell is `<th scope="row">`.
+Every table uses `<app-table>` (`src/app/shared/table/`), which renders a
+native `<table class="table">`. Header cells are `<th scope="col">`; a column
+with `rowHeader` (the instrument) renders `<th scope="row">`.
+
+```html
+<app-table [columns]="columns" [rows]="rows()" [trackBy]="byId" emptyMessage="No data." />
+```
+
+- `columns: TableColumn<T>[]`: `id`, `header`, `value(row)` (display text),
+  optional `align: 'end'` (adds `.table__num` to header and cells),
+  `rowHeader`, and `cellClass(row)` for per-cell classes such as `value-*`.
+- `rows`, `trackBy` (stable row identity), `emptyMessage` (one full-width
+  muted row while `rows` is empty), optional `caption` (visually hidden).
+- Custom cells: `<ng-template appTableCell="columnId" [appTableCellRows]="rows()" let-row>`
+  as content replaces `value` for that column; `appTableCellRows` only types `row`.
+- No sorting, paging or selection; add them to the component when a table
+  needs them.
 
 - Head row 32 px, 11 px `--color-text-secondary`, weight 400.
 - Body rows 36 px, 13 px, 1 px `--color-border-subtle` divider (none after the
@@ -179,10 +194,14 @@ Inactive: `--color-text-secondary`, `--color-text` on hover.
 
 ### Inline alert
 A line under the panel header: padding 10 16, 12 px, `--color-negative`,
-bottom border `--color-border`, `role="alert"`. No icon, no actions.
+bottom border `--color-border`. No icon, no actions. Panel `error` renders it
+with `role="alert"` (the producer stopped); Panel `warning` renders it inside
+an always-present polite `role="status"` region (skipped batches, ADR 0008).
 
-### Formatting (pipes)
-Display only; values stay integer cents everywhere else.
+### Formatting
+Pure functions (`formatPrice`, `formatVolume`, `formatImbalance`, `imbalanceTone`)
+for column definitions; the `price`, `volume` and `imbalance` pipes wrap them
+for templates. Display only; values stay integer cents everywhere else.
 
 | Value | Format | Example |
 |---|---|---|

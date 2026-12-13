@@ -23,8 +23,13 @@ export type ProducerCommand =
   | { type: 'pause'; runId: number }
   | { type: 'resume'; runId: number };
 
-/** Where a producer error happened: loading the Wasm module, or during a run. */
-export type ProducerErrorPhase = 'init' | 'run';
+/**
+ * Kind of producer error, which decides what the user can do (ADR 0008):
+ * - `init`: the Wasm module did not load; nothing works until a reload.
+ * - `run`: the run stopped; Apply starts a new one.
+ * - `fatal`: the Wasm module trapped; every later command fails until a reload.
+ */
+export type ProducerErrorPhase = 'init' | 'run' | 'fatal';
 
 /** Worker → main thread. Every message carries the `runId` it belongs to. */
 export type ProducerMessage =
