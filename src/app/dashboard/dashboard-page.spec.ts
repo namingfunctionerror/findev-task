@@ -168,6 +168,14 @@ describe('DashboardPage', () => {
     expect(alert()).toBe('2 batches failed and were skipped.');
   });
 
+  it('[UI-34] names the market table with a visually hidden caption', async () => {
+    const { root } = await render();
+
+    const caption = root.querySelector('table.table > caption');
+    expect(caption?.textContent?.trim()).toBe('Market data');
+    expect(caption?.classList.contains('visually-hidden')).toBe(true);
+  });
+
   it('[UI-23] keeps a level-one page heading for the dashboard', async () => {
     const { root } = await render();
 
