@@ -16,7 +16,13 @@ function heading(harness: RouterTestingHarness): string | undefined {
 
 describe('App routing', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        // The dashboard reads ProducerService; jsdom has no Worker.
+        { provide: PRODUCER_WORKER_FACTORY, useValue: () => new FakeWorker() },
+      ],
+    });
   });
 
   it('[APP-01] opens the dashboard at the root URL', async () => {
@@ -103,6 +109,17 @@ describe('App shell', () => {
     dashboard.click();
     await fixture.whenStable();
     expect(router.url).toBe('/');
+  });
+
+  it('[APP-10] shows the brand name in the header with a decorative logo outside the nav', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const header = (fixture.nativeElement as HTMLElement).querySelector('header');
+
+    const brand = header?.querySelector('.brand');
+    expect(brand?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Findev Test');
+    expect(brand?.querySelector('.brand__logo')?.getAttribute('aria-hidden')).toBe('true');
+    expect(brand?.closest('nav')).toBeNull();
   });
 });
 

@@ -143,6 +143,18 @@ describe('ProducerService', () => {
     });
   });
 
+  it('[RUN-46] keeps the fatal phase when the Worker answers a new Apply after a crash', () => {
+    const t = setup();
+    const message = 'The generator crashed and cannot continue: unreachable';
+    t.worker.emit({ type: 'error', runId: 1, phase: 'fatal', message });
+
+    t.service.apply(DEFAULT_SETTINGS);
+    expect(t.worker.posted.at(-1)).toMatchObject({ type: 'apply', runId: 2 });
+    t.worker.emit({ type: 'error', runId: 2, phase: 'fatal', message });
+
+    expect(t.service.status()).toEqual({ state: 'error', phase: 'fatal', message });
+  });
+
   it('[RUN-36] keeps the final snapshot of a run that stopped with an error', () => {
     const t = setup();
     const rows = [row('ALFA', 40)];

@@ -1,0 +1,50 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-12);
+}
+
+.status__label {
+  color: var(--color-text-secondary);
+}
+
+.status__indicator {
+  width: var(--size-status-dot);
+  height: var(--size-status-dot);
+  border-radius: 50%;
+}
+
+.status__indicator--running {
+  background: var(--color-positive);
+}
+
+.status__indicator--paused {
+  background: var(--color-text-secondary);
+}
+
+.status__indicator--error {
+  background: var(--color-negative);
+}
+
+/* Spinner geometry is specific to this shape (design-system exception): a 1.5 px ring, one turn per 0.8 s. */
+.status__indicator--spinner {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  border: 1.5px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Without motion the ring stays still; the "Starting…" text carries the state. */
+@media (prefers-reduced-motion: reduce) {
+  .status__indicator--spinner {
+    animation: none;
+  }
+}
