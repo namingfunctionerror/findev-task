@@ -69,6 +69,8 @@ function setup(options: { rejectAfter?: number; rejectWith?: Error } = {}) {
   let seed = 41;
   /** Time spent inside batches; added to the fake-timer clock. */
   let batchTimeMs = 0;
+  /** Moves the controller's clock forward without firing timers, like a timer that fires late. */
+  const delayClock = (ms: number) => (batchTimeMs += ms);
   const controller = new RunController({
     createGenerator: (s, instrumentCount) => {
       if (options.rejectAfter !== undefined && created.length >= options.rejectAfter) {
@@ -90,7 +92,16 @@ function setup(options: { rejectAfter?: number; rejectWith?: Error } = {}) {
     );
   const lastRows = (): MetricsRow[] => snapshots().at(-1)?.rows ?? [];
   const totalVolume = () => lastRows().reduce((sum, r) => sum + r.volume, 0);
-  return { controller, messages, generators, created, snapshots, lastRows, totalVolume };
+  return {
+    controller,
+    messages,
+    generators,
+    created,
+    snapshots,
+    lastRows,
+    totalVolume,
+    delayClock,
+  };
 }
 
 describe('RunController', () => {
@@ -433,6 +444,21 @@ describe('RunController', () => {
     expect(t.generators[0].batchSizes.length).toBe(2);
     vi.advanceTimersByTime(2); // t = 1001
     expect(t.generators[0].batchSizes.length).toBe(3);
+  });
+
+  it('[RUN-47] absorbs a late timer by planning each batch from the previous planned start', () => {
+    const t = setup();
+    t.controller.handle({ type: 'apply', runId: 1, settings: DEFAULTS });
+
+    vi.advanceTimersByTime(499);
+    t.delayClock(3); // the first batch, planned for 500, starts 3 ms late
+    vi.advanceTimersByTime(1);
+    expect(t.generators[0].batchSizes.length).toBe(1);
+
+    vi.advanceTimersByTime(496); // planned start 1,000 on the controller's clock
+    expect(t.generators[0].batchSizes.length).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(t.generators[0].batchSizes.length).toBe(2);
   });
 
   it('[RUN-26] ignores pause and resume that name a previous runId', () => {

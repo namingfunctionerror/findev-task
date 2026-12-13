@@ -122,7 +122,7 @@ consequences) in [docs/decisions/](docs/decisions/).
 | [0003](docs/decisions/0003-tooling.md) | Vitest through `ng test`, angular-eslint + Prettier, `wasm-pack --target web` with the `.wasm` copied as an asset and loaded explicitly in the Worker. |
 | [0004](docs/decisions/0004-generator-model.md) | Generator model: percentage random walk of the mid (±0.02% per update, kept in micro-cents), spread of 1–10 bps, book quantities as a bounded walk, trade side tilted by imbalance, own SplitMix64 PRNG. |
 | [0005](docs/decisions/0005-metrics-aggregation.md) | Metrics are aggregated in TypeScript in the Worker; snapshots carry derived values (`null` when unavailable); every batch is validated before it is applied. |
-| [0006](docs/decisions/0006-batch-timer.md) | Batch timer: `setTimeout` after each batch minus the time the batch took; missed time is never made up with a burst. |
+| [0006](docs/decisions/0006-batch-timer.md) | Batch timer: deadline-based `setTimeout` (next start = previous planned start + interval), which absorbs batch time and late timers; missed time is never made up with a burst. Measured at 20,000 updates/s. |
 | [0007](docs/decisions/0007-run-seed.md) | Each run's seed comes from `crypto.getRandomValues` in the Worker; tests inject a fixed source. |
 | [0008](docs/decisions/0008-producer-errors.md) | Errors are classified: a failed batch is dropped and counted, 10 in a row stop the run, init errors and Wasm traps are final. |
 | [0009](docs/decisions/0009-producer-start.md) | The producer starts at bootstrap (`provideAppInitializer`), whatever page is opened first. |
