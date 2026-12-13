@@ -116,7 +116,7 @@ consequences) in [docs/decisions/](docs/decisions/).
 
 | ADR | Decision |
 |---|---|
-| [0001](docs/decisions/0001-snapshot-rate.md) | Snapshots go to Angular after a batch, throttled to at most one per 100 ms: 2/s at defaults, ≤10/s at any generation rate. |
+| [0001](docs/decisions/0001-snapshot-rate.md) | Snapshots go to Angular after a batch, throttled to at most one per 100 ms: 2/s at defaults, ≤10/s at any generation rate. A worst-case DevTools trace showed no long tasks and no dropped frames. |
 | [0002](docs/decisions/0002-hosting-and-ci.md) | Cloudflare Pages via Direct Upload from GitHub Actions: SPA fallback without workarounds, a preview URL for every PR branch. |
 | [0003](docs/decisions/0003-tooling.md) | Vitest through `ng test`, angular-eslint + Prettier, `wasm-pack --target web` with the `.wasm` copied as an asset and loaded explicitly in the Worker. |
 | [0004](docs/decisions/0004-generator-model.md) | Generator model: percentage random walk of the mid (±0.02% per update, kept in micro-cents), spread of 1–10 bps, book quantities as a bounded walk, trade side tilted by imbalance, own SplitMix64 PRNG. |
@@ -126,9 +126,9 @@ consequences) in [docs/decisions/](docs/decisions/).
 | [0008](docs/decisions/0008-producer-errors.md) | Errors are classified: a failed batch is dropped and counted, 10 in a row stop the run, init errors and Wasm traps are final. |
 | [0009](docs/decisions/0009-producer-start.md) | The producer starts at bootstrap (`provideAppInitializer`), whatever page is opened first. |
 | [0010](docs/decisions/0010-producer-status-source.md) | Running/paused status changes only when the Worker confirms it; no optimistic UI state. |
-| [0011](docs/decisions/0011-worker-failure.md) | A Worker that fires its `error` event is terminated, not recreated; the UI shows a fatal error until reload. |
+| [0011](docs/decisions/0011-worker-failure.md) | A Worker that fires its `error` event is terminated, not recreated; the UI shows the error with a reload hint until the page is reloaded. |
 | [0012](docs/decisions/0012-styling-approach.md) | Own CSS: design tokens as custom properties plus scoped component styles, no UI library or utility classes. |
-| [0013](docs/decisions/0013-settings-form-behavior.md) | Settings form: a page-local draft, errors on blur or Apply with Apply always enabled, an in-place confirmation with a link to the dashboard. |
+| [0013](docs/decisions/0013-settings-form-behavior.md) | Settings form: a page-local draft, errors on blur or Apply with Apply always enabled, an in-place confirmation with a link to the dashboard. A blocked Apply focuses the first invalid field; after an error only a reload fixes, Apply sends nothing. |
 
 The tokens and components are catalogued in
 [docs/design-system.md](docs/design-system.md); every generator constant and
@@ -161,7 +161,10 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 - **Pause/Resume and Apply.** Pausing cancels the batch timer; nothing is
   generated or made up for the paused time. After Resume and Apply the first
   batch comes one interval later. Apply always starts a new run with a new
-  seed and empty totals, also from a paused state.
+  seed and empty totals, also from a paused state. The one exception is an
+  error that only a reload fixes (the Wasm did not load, the generator
+  trapped or the Worker failed): then Apply sends nothing and the page says
+  so (ADR 0013, revision).
 - **Dropped batches.** A batch that the generator or the aggregator rejects is
   dropped as a whole; its trades are not counted, and the snapshot reports the
   number of dropped batches so the UI can warn about it.
