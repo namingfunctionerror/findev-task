@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   contentChildren,
+  output,
   Directive,
   inject,
   input,
@@ -68,6 +69,21 @@ export class TableCell<T> {
   imports: [NgTemplateOutlet],
   templateUrl: './table.html',
   host: { style: 'display: block' },
+  styles: `
+    .row-selectable {
+      cursor: pointer;
+    }
+    .row-selectable:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: -1px;
+    }
+    .row-selected > * {
+      background: var(--color-surface-hover);
+    }
+    .row-selected > th {
+      box-shadow: inset 2px 0 0 var(--color-positive);
+    }
+  `,
 })
 export class Table<T> {
   /** Columns, in display order. */
@@ -80,6 +96,10 @@ export class Table<T> {
   readonly emptyMessage = input.required<string>();
   /** Accessible name of the table, visually hidden. */
   readonly caption = input<string>();
+  /** Experimental: key of the selected row; rows become clickable when `rowSelect` is bound. */
+  readonly selectedKey = input<string | number | null>(null);
+  /** Experimental: emits the row the user clicked or activated with Enter/Space. */
+  readonly rowSelect = output<T>();
 
   private readonly cellTemplates = contentChildren<TableCell<T>>(TableCell);
   /** Cell template per column id. */

@@ -1,0 +1,71 @@
+<table class="book" aria-label="Order book">
+  <thead>
+    <tr>
+      <th scope="col">Side</th>
+      <th scope="col" class="num">Price</th>
+      <th scope="col" class="num">Size</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="level level--ask">
+      <th scope="row">Ask</th>
+      <td class="num price">{{ row().askCents | price }}</td>
+      <td class="num">{{ row().askQty | volume }}</td>
+      <td class="bar" aria-hidden="true"><span [style.width.%]="askWidth()"></span></td>
+    </tr>
+    <tr class="mid">
+      <td colspan="3">
+        <div class="mid__inner">
+          <span>Spread {{ row().spreadCents | price }}</span>
+          <span>Mid {{ midCents() | price }}</span>
+        </div>
+      </td>
+    </tr>
+    <tr class="level level--bid">
+      <th scope="row">Bid</th>
+      <td class="num price">{{ row().bidCents | price }}</td>
+      <td class="num">{{ row().bidQty | volume }}</td>
+      <td class="bar" aria-hidden="true"><span [style.width.%]="bidWidth()"></span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="gauge">
+  <div class="gauge__labels">
+    <span>Bid {{ bidShare().toFixed(0) }}%</span>
+    <span [class]="'value-' + tone()">Imbalance {{ row().imbalance | imbalance }}</span>
+    <span>Ask {{ (100 - bidShare()).toFixed(0) }}%</span>
+  </div>
+  <div class="gauge__track" aria-hidden="true">
+    <span class="gauge__bid" [style.width.%]="bidShare()"></span>
+  </div>
+</div>
+
+<dl class="stats">
+  <div>
+    <dt>Last</dt>
+    <dd>{{ row().lastPriceCents | price }}</dd>
+  </div>
+  <div>
+    <dt>VWAP</dt>
+    <dd>{{ row().vwapCents | price }}</dd>
+  </div>
+  <div>
+    <dt>Volume</dt>
+    <dd>{{ row().volume | volume }}</dd>
+  </div>
+</dl>
+
+<div class="trade">
+  <span class="trade__label">Last trade</span>
+  @if (row().lastTradeQty; as qty) {
+    <span>{{ qty | volume }}</span>
+    @if (blockTrade()) {
+      <span class="trade__badge trade__badge--block">Block trade</span>
+    } @else {
+      <span class="trade__badge">Regular trade</span>
+    }
+  } @else {
+    <span class="value-unavailable">—</span>
+  }
+</div>

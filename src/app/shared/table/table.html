@@ -15,7 +15,16 @@
   </thead>
   <tbody>
     @for (row of rows(); track trackBy()(row)) {
-      <tr>
+      @let selected = selectedKey() !== null && selectedKey() === trackBy()(row);
+      <tr
+        class="row-selectable"
+        tabindex="0"
+        [class.row-selected]="selected"
+        [attr.aria-selected]="selected"
+        (click)="rowSelect.emit(row)"
+        (keydown.enter)="rowSelect.emit(row)"
+        (keydown.space)="$event.preventDefault(); rowSelect.emit(row)"
+      >
         @for (column of columns(); track column.id) {
           @let custom = templates().get(column.id);
           @if (column.rowHeader) {

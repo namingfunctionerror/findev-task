@@ -10,7 +10,9 @@
     "test": "bun run build:wasm && ng test --watch=false",
     "test:watch": "ng test",
     "lint": "ng lint && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "storybook": "ng run findev-task:storybook",
+    "build-storybook": "ng run findev-task:build-storybook"
   },
   "private": true,
   "packageManager": "bun@1.4.5",
@@ -21,6 +23,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "lightweight-charts": "^5.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -38,7 +41,15 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "8.72.2",
     "vitest": "^5.0.0",
-    "wasm-pack": "0.15.1"
+    "wasm-pack": "0.15.1",
+    "storybook": "^11.0.5",
+    "@storybook/angular-vite": "^11.0.5",
+    "@storybook/addon-a11y": "^11.0.5",
+    "@storybook/addon-docs": "^11.0.5",
+    "@angular-devkit/architect": "^0.2203.0",
+    "@angular-devkit/core": "^22.3.0",
+    "@analogjs/vite-plugin-angular": "^2.7.3",
+    "vite": "^8.4.2"
   },
   "trustedDependencies": [
     "wasm-pack"

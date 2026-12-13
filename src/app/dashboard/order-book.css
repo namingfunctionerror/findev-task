@@ -1,0 +1,159 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  padding: var(--space-16) var(--space-20);
+  font-size: var(--font-size-13);
+}
+
+.book {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.book thead th {
+  padding-bottom: var(--space-8);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+}
+
+.level {
+  position: relative;
+}
+
+.level th,
+.level td {
+  position: relative;
+  z-index: 1;
+  height: var(--size-table-row-height);
+  padding: 0 var(--space-12);
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+}
+
+.level .num {
+  text-align: right;
+}
+
+.level--ask .price,
+.level--ask th {
+  color: var(--color-negative);
+}
+
+.level--bid .price,
+.level--bid th {
+  color: var(--color-positive);
+}
+
+/* The bar cell is laid over the whole row; the bar grows from the right. */
+.bar {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bar span {
+  height: 100%;
+  opacity: 0.14;
+  transition: width 120ms linear;
+}
+
+.level--ask .bar span {
+  background: var(--color-negative);
+}
+
+.level--bid .bar span {
+  background: var(--color-positive);
+}
+
+.mid td {
+  padding: var(--space-8) var(--space-12);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-12);
+  color: var(--color-text-secondary);
+}
+
+.mid__inner {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gauge__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+  font-size: var(--font-size-11);
+  color: var(--color-text-secondary);
+}
+
+.gauge__track {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--color-negative);
+}
+
+.gauge__bid {
+  background: var(--color-positive);
+  transition: width 120ms linear;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-12);
+  margin: 0;
+}
+
+.stats dt {
+  font-size: var(--font-size-11);
+  color: var(--color-text-secondary);
+}
+
+.stats dd {
+  margin: var(--space-6) 0 0;
+}
+
+.book thead th.num {
+  padding-right: var(--space-12);
+  text-align: right;
+}
+
+.trade {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.trade__label {
+  font-size: var(--font-size-11);
+  color: var(--color-text-secondary);
+}
+
+.trade__badge {
+  margin-left: auto;
+  padding: 2px var(--space-8);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-12);
+  color: var(--color-text-secondary);
+}
+
+.trade__badge--block {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}

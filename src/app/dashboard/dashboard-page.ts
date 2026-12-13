@@ -12,11 +12,14 @@ import { Panel } from '../shared/panel/panel';
 import { producerErrorAlert } from '../shared/producer-error/producer-error';
 import { Table, TableColumn } from '../shared/table/table';
 import { ProducerStatus } from './producer-status/producer-status';
+import { OrderBook } from './order-book';
+import { TickerChart } from './ticker-chart';
+import { TickerHistory } from './ticker-history';
 
 /** Live market table with the producer status and the Pause/Resume control. */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Button, Panel, ProducerStatus, Table],
+  imports: [Button, Panel, ProducerStatus, Table, TickerChart, OrderBook],
   template: `
     <h1 class="visually-hidden">Dashboard</h1>
     <app-panel heading="Market" [error]="error()" [warning]="warning()">
@@ -37,14 +40,69 @@ import { ProducerStatus } from './producer-status/producer-status';
         [trackBy]="bySymbol"
         [emptyMessage]="placeholder()"
         caption="Market data"
+        [selectedKey]="history.selected()"
+        (rowSelect)="select($event.symbol)"
       />
     </app-panel>
+    @if (history.selected(); as symbol) {
+      <div class="detail">
+        <app-panel [heading]="symbol + ' · Chart - last 7 minutes'">
+          <button
+            appButton
+            panelActions
+            type="button"
+            variant="secondary"
+            (click)="history.selected.set(null)"
+          >
+            Close
+          </button>
+          <app-ticker-chart [symbol]="symbol" />
+        </app-panel>
+        <app-panel [heading]="symbol + ' · order book'">
+          @if (selectedRow(); as row) {
+            <app-order-book [row]="row" />
+          } @else {
+            <p class="detail__empty">No data.</p>
+          }
+        </app-panel>
+      </div>
+    } @else {
+      <p class="chart-hint">Click a row to see its chart.</p>
+    }
+  `,
+  styles: `
+    .detail {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+      gap: var(--space-16);
+      margin-top: var(--space-16);
+    }
+    .detail__empty {
+      padding: var(--space-16) var(--space-20);
+      color: var(--color-text-secondary);
+    }
+    .chart-hint {
+      margin-top: var(--space-12);
+      font-size: var(--font-size-12);
+      color: var(--color-text-secondary);
+    }
   `,
 })
 export class DashboardPage {
   protected readonly producer = inject(ProducerService);
   protected readonly columns = MARKET_COLUMNS;
   protected readonly bySymbol = (row: MetricsRow) => row.symbol;
+  protected readonly history = inject(TickerHistory);
+
+  /** Latest snapshot row of the selected instrument. */
+  protected readonly selectedRow = computed(() => {
+    const symbol = this.history.selected();
+    return this.producer.rows().find((row) => row.symbol === symbol) ?? null;
+  });
+
+  protected select(symbol: string): void {
+    this.history.selected.update((current) => (current === symbol ? null : symbol));
+  }
 
   protected readonly paused = computed(() => this.producer.status().state === 'paused');
   /** Pause/Resume works only while a run is running or paused. */
