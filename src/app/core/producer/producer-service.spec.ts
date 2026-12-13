@@ -18,6 +18,11 @@ function row(symbol: string, volume: number): MetricsRow {
     volume,
     vwapCents: volume > 0 ? 10150 : null,
     imbalance: volume > 0 ? 0.2 : null,
+    bidCents: volume > 0 ? 10198 : null,
+    askCents: volume > 0 ? 10202 : null,
+    bidQty: volume > 0 ? 60 : 0,
+    askQty: volume > 0 ? 40 : 0,
+    lastTradeQty: volume > 0 ? 10 : null,
   };
 }
 

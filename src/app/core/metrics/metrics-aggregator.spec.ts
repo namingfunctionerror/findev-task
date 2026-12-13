@@ -56,6 +56,11 @@ const EMPTY: Omit<MetricsRow, 'symbol'> = {
   volume: 0,
   vwapCents: null,
   imbalance: null,
+  bidCents: null,
+  askCents: null,
+  bidQty: 0,
+  askQty: 0,
+  lastTradeQty: null,
 };
 
 describe('MetricsAggregator', () => {
@@ -84,6 +89,11 @@ describe('MetricsAggregator', () => {
         volume: 40,
         vwapCents: 10_150,
         imbalance: 0.2,
+        bidCents: 10_196,
+        askCents: 10_200,
+        bidQty: 600,
+        askQty: 400,
+        lastTradeQty: 30,
       },
     ]);
   });
@@ -147,6 +157,11 @@ describe('MetricsAggregator', () => {
       volume: 7,
       vwapCents: 5_000,
       imbalance: 0,
+      bidCents: 4_990,
+      askCents: 5_000,
+      bidQty: 100,
+      askQty: 100,
+      lastTradeQty: 7,
     });
   });
 

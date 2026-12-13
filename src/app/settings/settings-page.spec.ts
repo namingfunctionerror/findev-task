@@ -92,6 +92,11 @@ describe('SettingsPage', () => {
       volume: 40,
       vwapCents: 10150,
       imbalance: 0.2,
+      bidCents: 10198,
+      askCents: 10202,
+      bidQty: 60,
+      askQty: 40,
+      lastTradeQty: 10,
     };
     await emit({
       type: 'snapshot',

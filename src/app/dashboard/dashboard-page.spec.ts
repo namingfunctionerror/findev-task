@@ -13,6 +13,11 @@ const WORKED: MetricsRow = {
   volume: 40,
   vwapCents: 10150,
   imbalance: 0.2,
+  bidCents: 10198,
+  askCents: 10202,
+  bidQty: 60,
+  askQty: 40,
+  lastTradeQty: 10,
 };
 const EMPTY: MetricsRow = {
   symbol: 'BETA',
@@ -21,6 +26,11 @@ const EMPTY: MetricsRow = {
   volume: 0,
   vwapCents: null,
   imbalance: null,
+  bidCents: null,
+  askCents: null,
+  bidQty: 0,
+  askQty: 0,
+  lastTradeQty: null,
 };
 
 async function render() {

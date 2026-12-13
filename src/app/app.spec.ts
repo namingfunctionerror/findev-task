@@ -171,6 +171,11 @@ describe('App producer wiring', () => {
         volume: 40,
         vwapCents: 10150,
         imbalance: 0.2,
+        bidCents: 10198,
+        askCents: 10202,
+        bidQty: 60,
+        askQty: 40,
+        lastTradeQty: 10,
       },
     ];
     workers[0].emit({ type: 'snapshot', runId: 1, rows, droppedBatches: 0, lastBatchError: null });
