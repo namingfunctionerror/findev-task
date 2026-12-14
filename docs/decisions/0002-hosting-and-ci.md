@@ -73,7 +73,7 @@ redeploys production.
 - PRs from forks are checked but not deployed, because they get no secrets.
 - Previews are not deleted when a PR closes. Cloudflare keeps old
   deployments; that is harmless here.
-- The test-catalog check stays in the local pre-commit hook (`.local/` is
-  gitignored), not in CI.
+- The test-catalog check runs in the pre-commit hook (`.githooks/`), not in
+  CI.
 - `_headers` can set HTTP headers later (for example COOP/COEP) if the
   Worker ever needs `SharedArrayBuffer`.

@@ -1,6 +1,6 @@
 import { MetricsRow } from '../metrics/metrics-aggregator';
 
-/** Applied producer settings (task-description.md §2). */
+/** Applied producer settings (docs/requirements.md §2). */
 export interface ProducerSettings {
   /** Number of instruments, 1–50. */
   instrumentCount: number;
@@ -10,7 +10,7 @@ export interface ProducerSettings {
   batchIntervalMs: number;
 }
 
-/** Settings the application starts with (task-description.md §2). */
+/** Settings the application starts with (docs/requirements.md §2). */
 export const DEFAULT_SETTINGS: Readonly<ProducerSettings> = Object.freeze({
   instrumentCount: 5,
   updatesPerBatch: 100,

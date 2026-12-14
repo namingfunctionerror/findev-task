@@ -1,8 +1,10 @@
 # Prettier also skips everything in .gitignore (build output, node_modules, local files).
 
-# Markdown is written by hand; task-description.md must never change.
+# Markdown is written by hand.
 *.md
 
-# Lockfile and the Rust crate (formatted by cargo fmt; pkg/ and target/ are generated).
+# Lockfiles (test-catalog.lock.json is written by scripts/test-catalog.mjs)
+# and the Rust crate (formatted by cargo fmt; pkg/ and target/ are generated).
 bun.lock
+test-catalog.lock.json
 generator/

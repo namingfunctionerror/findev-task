@@ -12,7 +12,7 @@ export interface SettingRange {
   max: number;
 }
 
-/** Allowed ranges (task-description.md §2). */
+/** Allowed ranges (docs/requirements.md §2). */
 export const SETTING_RANGES: Readonly<Record<keyof ProducerSettings, SettingRange>> = {
   instrumentCount: { min: 1, max: 50 },
   updatesPerBatch: { min: 1, max: 1000 },

@@ -2,8 +2,8 @@
 
 An Angular application with a live market dashboard and a settings page for
 the data producer. Simulated market updates come from a Rust library compiled
-to WebAssembly, which runs inside a Web Worker. The task is described in
-[task-description.md](task-description.md).
+to WebAssembly, which runs inside a Web Worker. The requirements are in
+[docs/requirements.md](docs/requirements.md).
 
 - **Live demo:** https://findev-task.pages.dev
 - **Repository:** https://github.com/namingfunctionerror/findev-task
@@ -43,6 +43,7 @@ bun run start   # builds the Wasm, then serves http://localhost:4200
 | `bun run start` | Build the Wasm generator, then serve the app at http://localhost:4200. |
 | `bun run test` | Build the Wasm generator, then run the Angular unit tests (Vitest) once; three tests load the compiled module. `bun run test:watch` for watch mode (run `bun run build:wasm` first). |
 | `cargo test` (in `generator/`) | Generator unit tests. |
+| `node scripts/test-catalog.mjs check` | Check that `test-catalog.md` matches the tests (the pre-commit hook runs it). `node --test scripts/test-catalog.test.mjs` tests the checker itself. |
 | `bun run lint` | Lint TypeScript and templates (angular-eslint), then check formatting (`prettier --check`). |
 | `bun run format` | Format the code with Prettier (`.prettierrc`; Markdown and `generator/` are skipped, see `.prettierignore`). |
 | `bun run build` | Build the Wasm generator, then the production app into `dist/findev-task/browser`. |
@@ -181,7 +182,8 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
 ## Testing
 
 - **Red/green TDD.** Every behavior change starts with a failing test.
-  Every implemented requirement in §4 of the spec has tests, and the worked
+  Every implemented requirement in §4 of the
+  [requirements](docs/requirements.md) has tests, and the worked
   example (10 @ $100, 30 @ $102) is a test verbatim (MET-01).
 - **Stable test ids** at the start of each test name, so tests can be
   referenced from ADRs and reviews:
@@ -198,12 +200,20 @@ its origin is listed in [docs/generator-parameters.md](docs/generator-parameters
   An id is never reused. GEN-19 and RUN-19 were retired when the behavior
   they tested changed (the price model in ADR 0004; RUN-27 replaced RUN-19).
 
+- **Test catalog.** [test-catalog.md](test-catalog.md) describes every test
+  by id: the requirement it covers, setup, steps, expected values and why it
+  matters. `scripts/test-catalog.mjs` keeps it in sync with the code: a test
+  without an entry, or one whose code changed since its entry was last
+  reviewed, fails the pre-commit hook. Enable the hook once per clone with
+  `git config core.hooksPath .githooks`.
+
 - **Deterministic and fast.** Fixed seeds, fake timers and clocks, a fake
   Worker. No real-time waits and no network. Three tests load the compiled
   Wasm: they check that Rust and TypeScript agree on the update layout and
   that the generator's errors reach JavaScript.
-- **CI** runs all of it on every PR and every push to `main`, together with
-  `cargo fmt`, clippy, lint and the production build.
+- **CI** runs the unit tests (Angular and Rust) on every PR and every push to
+  `main`, together with `cargo fmt`, clippy, lint and the production build.
+  The test-catalog check runs in the local pre-commit hook, not in CI.
 
 ## Deployment
 

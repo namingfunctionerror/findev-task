@@ -85,7 +85,7 @@ Do not change these without the user's explicit approval.
 ## Git and delivery
 - Feature branches + PRs. Never commit directly to `main`.
 - Never push or open a PR without the user's explicit "yes".
-- Before changing code, read `task-description.md`. If a change conflicts with
+- Before changing code, read `docs/requirements.md`. If a change conflicts with
   it or with these rules, ask instead of silently "fixing" it.
 - `generator/pkg/` (wasm-pack output: `.wasm`, JS glue, `.d.ts`) is generated.
   Never edit or commit it; CI builds it.
@@ -109,7 +109,7 @@ it. Do not build new work on top of a failing suite.
 Bug fixes follow the same loop: first a failing test that reproduces the bug.
 
 ### 3. Tests come from the spec
-Every requirement in `task-description.md` §4 gets at least one test, and the
+Every requirement in `docs/requirements.md` §4 gets at least one test, and the
 worked example (10 @ $100, 30 @ $102) is a test verbatim. Name tests by behavior
 ("drops snapshots from a previous runId"), not by method name.
 
@@ -129,6 +129,22 @@ their results; never claim "should work" without running it.
 ### 7. Commit on green
 Commit only with a green suite. A test and the code that makes it pass go in the
 same commit (Conventional Commits, English).
+
+### 8. Test catalog
+- `test-catalog.md` describes every unit test in full, in English.
+- Every test has a stable id: TS title starts with `[MET-01]`; Rust has
+  `/// GEN-01: …` above `#[test]`. Prefixes: MET, SET, RUN, GEN, APP (app shell
+  and routing), UI (shared components, formatting pipes and page UI).
+  Never reuse or renumber an id; a deleted test's id is retired.
+- The catalog entry is written in the same red/green step as the test.
+  After any change to a test's code, re-read and update its entry.
+- Only after the entry is actually reviewed, run
+  `node scripts/test-catalog.mjs accept <ID>`.
+  `accept --all` is not a way to silence the hook.
+- `node scripts/test-catalog.mjs check` must pass before every commit. The
+  pre-commit hook runs it once enabled with
+  `git config core.hooksPath .githooks`. Never bypass it with `--no-verify`.
+- The checker's own tests: `node --test scripts/test-catalog.test.mjs`.
 
 ## Before opening a PR
 Work on a feature branch; never open a PR from `main`.
